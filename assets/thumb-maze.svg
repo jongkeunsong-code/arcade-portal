@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="미로 먹기 미리보기">
+  <defs>
+    <radialGradient id="b" cx="50%" cy="45%" r="75%">
+      <stop offset="0%" stop-color="#0f1a2a"/>
+      <stop offset="100%" stop-color="#07070d"/>
+    </radialGradient>
+    <pattern id="s" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.2" fill="#000" opacity="0.3"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#b)"/>
+
+  <g stroke="#2a4fd0" stroke-width="10" fill="none" opacity="0.85">
+    <path d="M60 60 H740 V390 H60 Z"/>
+    <path d="M130 60 V300 H300 V390"/>
+    <path d="M370 60 V230 H520 V390"/>
+    <path d="M590 60 V340 H740"/>
+    <path d="M130 130 H300"/>
+    <path d="M370 160 H460"/>
+    <path d="M600 120 H680"/>
+    <path d="M240 230 V300"/>
+    <path d="M640 230 V280"/>
+  </g>
+
+  <g fill="#f1f1f6" opacity="0.9">
+    <circle cx="180" cy="100" r="5"/><circle cx="230" cy="100" r="5"/>
+    <circle cx="280" cy="100" r="5"/><circle cx="180" cy="160" r="5"/>
+    <circle cx="230" cy="160" r="5"/><circle cx="330" cy="160" r="5"/>
+    <circle cx="420" cy="100" r="5"/><circle cx="470" cy="100" r="5"/>
+    <circle cx="420" cy="200" r="5"/><circle cx="560" cy="100" r="5"/>
+    <circle cx="660" cy="180" r="5"/><circle cx="700" cy="180" r="5"/>
+    <circle cx="180" cy="200" r="5"/><circle cx="330" cy="300" r="5"/>
+    <circle cx="420" cy="300" r="5"/><circle cx="660" cy="300" r="5"/>
+  </g>
+
+  <g filter="url(#glow)">
+    <circle cx="200" cy="230" r="20" fill="#3ef2a4"/>
+    <path d="M200 210 A20 20 0 0 1 220 230 L200 230 Z" fill="#07070d"/>
+    <circle cx="500" cy="320" r="20" fill="#ff4fa3" opacity="0.9"/>
+  </g>
+
+  <g font-family="ui-monospace, Menlo, Consolas, monospace">
+    <text x="48" y="100" font-size="32" letter-spacing="8" fill="#3ef2a4" opacity="0.14">MAZE</text>
+    <text x="48" y="430" font-size="21" letter-spacing="4" fill="#8b8ba5" opacity="0.9">MAZE · DOTS</text>
+  </g>
+
+  <rect width="800" height="450" fill="url(#s)"/>
+</svg>

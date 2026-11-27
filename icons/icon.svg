@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="게임 포털 아이콘">
+  <rect width="64" height="64" rx="12" fill="#0a0a12"/>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="9" fill="none" stroke="#28483a" stroke-width="2"/>
+  <g fill="#3ef2a4">
+    <rect x="30" y="8" width="4" height="6" rx="1"/>
+    <rect x="30" y="50" width="4" height="6" rx="1"/>
+    <rect x="8" y="30" width="6" height="4" rx="1"/>
+    <rect x="50" y="30" width="6" height="4" rx="1"/>
+  </g>
+  <circle cx="32" cy="32" r="17" fill="none" stroke="#3ef2a4" stroke-width="4"/>
+  <circle cx="32" cy="32" r="8.5" fill="#f1f1f6"/>
+  <circle cx="32" cy="32" r="4" fill="#ff4fa3"/>
+</svg>

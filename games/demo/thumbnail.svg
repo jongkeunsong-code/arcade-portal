@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="반응속도 30초 미리보기">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="72%">
+      <stop offset="0%" stop-color="#15152f"/>
+      <stop offset="100%" stop-color="#08080f"/>
+    </radialGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.2" fill="#000" opacity="0.3"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bg)"/>
+
+  <g stroke="#1c1c36" stroke-width="2">
+    <path d="M0 150 H800 M0 300 H800 M200 0 V450 M600 0 V450"/>
+  </g>
+
+  <g filter="url(#glow)">
+    <circle cx="470" cy="235" r="86" fill="none" stroke="#3ef2a4" stroke-width="6">
+      <animate attributeName="r" values="84;98;84" dur="2.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.95;0.4;0.95" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="470" cy="235" r="44" fill="#f1f1f6"/>
+    <circle cx="470" cy="235" r="20" fill="#ff4fa3"/>
+  </g>
+
+  <g font-family="ui-monospace, Menlo, Consolas, monospace">
+    <text x="48" y="100" font-size="32" letter-spacing="8" fill="#3ef2a4">REACTION</text>
+    <text x="48" y="142" font-size="21" letter-spacing="4" fill="#8b8ba5">30 SEC · TAP</text>
+    <text x="48" y="392" font-size="17" letter-spacing="3" fill="#59d8ff">TAP THE TARGET</text>
+  </g>
+
+  <rect width="800" height="450" fill="url(#scan)"/>
+</svg>

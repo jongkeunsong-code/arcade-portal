@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="물리 퍼즐 미리보기">
+  <defs>
+    <radialGradient id="b" cx="50%" cy="45%" r="75%">
+      <stop offset="0%" stop-color="#101a20"/>
+      <stop offset="100%" stop-color="#08080f"/>
+    </radialGradient>
+    <pattern id="s" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.2" fill="#000" opacity="0.3"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#b)"/>
+
+  <g stroke="#2f4a44" stroke-width="3">
+    <path d="M430 60 V140" />
+    <path d="M620 90 V200" />
+  </g>
+
+  <g fill="#3ef2a4">
+    <circle cx="430" cy="60" r="9"/>
+    <circle cx="620" cy="90" r="9"/>
+  </g>
+
+  <path d="M430 140 L500 190 L560 150" fill="none" stroke="#f1f1f6" stroke-width="5" stroke-linecap="round"/>
+
+  <g filter="url(#glow)">
+    <circle cx="500" cy="200" r="18" fill="#f1f1f6"/>
+    <circle cx="590" cy="270" r="14" fill="#59d8ff"/>
+  </g>
+
+  <g fill="#8b8ba5" opacity="0.35">
+    <rect x="300" y="330" width="420" height="10" rx="5"/>
+  </g>
+
+  <g stroke="#ff4fa3" stroke-width="4" stroke-linecap="round" stroke-dasharray="12 10">
+    <path d="M560 300 Q600 320 640 300"/>
+  </g>
+
+  <g font-family="ui-monospace, Menlo, Consolas, monospace">
+    <text x="48" y="100" font-size="32" letter-spacing="8" fill="#f1f1f6">PHYSICS</text>
+    <text x="48" y="142" font-size="21" letter-spacing="4" fill="#8b8ba5">CUT · FALL</text>
+  </g>
+
+  <rect width="800" height="450" fill="url(#s)"/>
+</svg>

@@ -1,0 +1,95 @@
+{
+  "updated_at": "2026-11-20",
+  "games": [
+    {
+      "slug": "demo",
+      "title": "반응속도 30초",
+      "description": "30초 동안 표적을 최대한 빨리 눌러 점수를 쌓습니다. 화면을 탭하거나 스페이스바를 누르세요.",
+      "price_usd": 0,
+      "thumbnail": "games/demo/thumbnail.svg",
+      "status": "free",
+      "tags": ["반응속도", "캐주얼", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "blocks",
+      "title": "블록 낙하",
+      "description": "위에서 떨어지는 블록을 쌓아 가로 한 줄을 채우면 지워집니다. 줄이 늘수록 빨라지는 클래식 블록 퍼즐입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-blocks.svg",
+      "status": "free",
+      "tags": ["퍼즐", "블록", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "space",
+      "title": "우주 슈팅",
+      "description": "우주선을 움직여 몰려오는 적을 쏘아 올립니다. 첫 라인업으로 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-shooter.svg",
+      "status": "coming-soon",
+      "tags": ["슈팅", "아케이드", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "maze",
+      "title": "미로 먹기",
+      "description": "미로를 돌아다니며 점을 먹고 쫓아오는 것을 피합니다. 첫 라인업으로 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-maze.svg",
+      "status": "coming-soon",
+      "tags": ["미로", "아케이드", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "merge",
+      "title": "숫자 합치기",
+      "description": "같은 숫자를 밀어 붙여 두 배로 키웁니다. 큰 숫자를 만드는 것이 목표입니다. 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-merge.svg",
+      "status": "coming-soon",
+      "tags": ["퍼즐", "숫자", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "fill",
+      "title": "블록 채우기",
+      "description": "주어진 블록을 판에 끼워 한 줄씩 채워 지웁니다. 빈칸이 없도록 채우는 퍼즐입니다. 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-fill.svg",
+      "status": "coming-soon",
+      "tags": ["퍼즐", "블록", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "physics",
+      "title": "물리 퍼즐",
+      "description": "줄을 끊어 공을 굴려 목표 지점까지 보냅니다. 기울기와 타이밍을 맞추는 퍼즐입니다. 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-physics.svg",
+      "status": "coming-soon",
+      "tags": ["퍼즐", "물리", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "mole",
+      "title": "두더지 잡기",
+      "description": "구멍에서 올라오는 두더지를 정해진 시간 안에 잡습니다. 순발력을 겨루는 게임입니다. 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-mole.svg",
+      "status": "coming-soon",
+      "tags": ["순발력", "캐주얼", "1인용"],
+      "created_at": "2026-11-20"
+    },
+    {
+      "slug": "rhythm",
+      "title": "리듬 탭",
+      "description": "흘러오는 음표가 선에 닿는 순간 누릅니다. 박자를 맞추는 리듬 게임입니다. 준비 중인 게임입니다.",
+      "price_usd": 1,
+      "thumbnail": "assets/thumb-rhythm.svg",
+      "status": "coming-soon",
+      "tags": ["음악", "순발력", "1인용"],
+      "created_at": "2026-11-20"
+    }
+  ]
+}

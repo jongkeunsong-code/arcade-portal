@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>반응속도 30초</title>
+<meta name="theme-color" content="#07070d">
+<style>
+  /* 게임은 이 파일 하나로 완결됩니다. 외부 라이브러리를 쓰지 않습니다. */
+  *,
+  *::before,
+  *::after { box-sizing: border-box; }
+
+  :root { color-scheme: dark; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: #07070d;
+    color: #f1f1f6;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic",
+      "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .game {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    padding: 10px 10px 12px;
+  }
+
+  /* 상단 표시창 */
+  .hud {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  .cell {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px 8px;
+    border: 1px solid #24243a;
+    border-radius: 4px;
+    background: #0f0f19;
+  }
+
+  .k {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.54rem;
+    letter-spacing: 0.14em;
+    color: #8b8ba5;
+  }
+
+  .v {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f1f1f6;
+    transition: color 0.2s ease;
+  }
+
+  .v.neon { color: #3ef2a4; }
+  .v.flash { color: #ff4fa3; }
+
+  /* 놀이판 */
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 220px;
+    border: 2px solid #2d2d46;
+    border-radius: 6px;
+    background: radial-gradient(circle at 50% 45%, #12122a 0%, #08080f 72%);
+    overflow: hidden;
+  }
+
+  /* CRT 주사선 */
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.26) 0,
+      rgba(0, 0, 0, 0.26) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.6;
+  }
+
+  /* 표적 */
+  .target {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border: 3px solid #3ef2a4;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #eafff6 0%, #3ef2a4 42%, #1c8f63 70%, rgba(28, 143, 99, 0) 72%);
+    box-shadow: 0 0 24px rgba(62, 242, 164, 0.6);
+    cursor: pointer;
+  }
+
+  .target:focus-visible {
+    outline: 2px solid #59d8ff;
+    outline-offset: 3px;
+  }
+
+  /* 안내·결과 덮개 */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 22px 20px;
+    background: rgba(6, 6, 12, 0.82);
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  .overlay[hidden] { display: none; }
+
+  .overlay h1 {
+    margin: 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 1.05rem;
+    letter-spacing: 0.16em;
+    color: #3ef2a4;
+  }
+
+  .overlay p {
+    margin: 0;
+    max-width: 24em;
+    color: #b8b8cc;
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+
+  .start {
+    margin-top: 4px;
+    min-width: 132px;
+    min-height: 44px;
+    padding: 10px 20px;
+    border: 2px solid #3ef2a4;
+    border-radius: 4px;
+    background: #3ef2a4;
+    color: #04140c;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .start:active { transform: translateY(1px); }
+
+  .start:focus-visible {
+    outline: 2px solid #59d8ff;
+    outline-offset: 3px;
+  }
+
+  .tip {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: #7a7a92;
+  }
+
+  /* 결과 표 */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    max-width: 260px;
+    margin: 2px 0;
+  }
+
+  .result-cell {
+    padding: 6px 8px;
+    border: 1px solid #24243a;
+    border-radius: 4px;
+    background: #0f0f19;
+    text-align: left;
+  }
+
+  .result-cell .k { display: block; }
+  .result-cell .v { font-size: 0.92rem; }
+
+  .big-score {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #3ef2a4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 아래 한 줄 안내 */
+  .hint {
+    margin: 0;
+    min-height: 1.2em;
+    color: #8b8ba5;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .hint b { color: #3ef2a4; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <div class="hud">
+    <div class="cell"><span class="k">TIME</span><span class="v" id="time">30.0</span></div>
+    <div class="cell"><span class="k">SCORE</span><span class="v neon" id="score">0</span></div>
+    <div class="cell"><span class="k">AVG</span><span class="v" id="avg">—</span></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <button class="target" id="target" type="button" aria-label="표적" hidden></button>
+
+    <div class="overlay" id="intro">
+      <h1>반응속도 30초</h1>
+      <p>표적이 나타나면 최대한 빨리 누르세요.<br>빠를수록 점수가 높습니다.</p>
+      <button class="start" id="start" type="button">시작</button>
+      <p class="tip">TAP OR SPACE</p>
+    </div>
+
+    <div class="overlay" id="result" hidden></div>
+  </div>
+
+  <p class="hint" id="hint">시작을 누르면 30초가 흐릅니다.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ROUND_MS = 30000;
+  var BEST_KEY = "reaction30:best";
+
+  var timeEl = document.getElementById("time");
+  var scoreEl = document.getElementById("score");
+  var avgEl = document.getElementById("avg");
+  var stage = document.getElementById("stage");
+  var target = document.getElementById("target");
+  var intro = document.getElementById("intro");
+  var result = document.getElementById("result");
+  var hint = document.getElementById("hint");
+  var startBtn = document.getElementById("start");
+
+  var phase = "idle"; // idle | playing | over
+  var score = 0;
+  var hits = 0;
+  var misses = 0;
+  var sumMs = 0;
+  var endsAt = 0;
+  var rafId = 0;
+  var spawnTimer = 0;
+  var shownAt = 0;
+  var isUp = false;
+
+  function readBest() {
+    var v = Number(window.localStorage.getItem(BEST_KEY));
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function saveBest(v) {
+    try { window.localStorage.setItem(BEST_KEY, String(v)); } catch (e) {}
+  }
+
+  function points(ms) {
+    if (ms < 250) return 100;
+    if (ms < 350) return 80;
+    if (ms < 500) return 60;
+    if (ms < 700) return 40;
+    return 20;
+  }
+
+  function setScore(v) {
+    score = Math.max(0, v);
+    scoreEl.textContent = String(score);
+  }
+
+  function flash(cls) {
+    scoreEl.classList.add(cls);
+    window.setTimeout(function () { scoreEl.classList.remove(cls); }, 220);
+  }
+
+  function hideTarget() {
+    target.hidden = true;
+    isUp = false;
+  }
+
+  function showTarget() {
+    if (phase !== "playing") return;
+    var w = stage.clientWidth;
+    var h = stage.clientHeight;
+    var size = Math.max(56, Math.min(96, Math.round(Math.min(w, h) * 0.24)));
+    var pad = 6;
+    var x = pad + Math.random() * Math.max(1, w - size - pad * 2);
+    var y = pad + Math.random() * Math.max(1, h - size - pad * 2);
+
+    target.style.width = size + "px";
+    target.style.height = size + "px";
+    target.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    target.hidden = false;
+    isUp = true;
+    shownAt = performance.now();
+  }
+
+  function scheduleNext(min, max) {
+    window.clearTimeout(spawnTimer);
+    hideTarget();
+    var delay = min + Math.random() * (max - min);
+    spawnTimer = window.setTimeout(showTarget, delay);
+  }
+
+  function tick() {
+    var remain = endsAt - performance.now();
+    timeEl.textContent = (Math.max(0, remain) / 1000).toFixed(1);
+    if (remain <= 0) { finish(); return; }
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function tap() {
+    if (phase !== "playing") return;
+
+    if (!isUp) {
+      misses += 1;
+      setScore(score - 20);
+      flash("flash");
+      hint.textContent = "너무 빨랐어요. 표적이 나타날 때 누르세요.";
+      return;
+    }
+
+    var ms = Math.round(performance.now() - shownAt);
+    var pts = points(ms);
+    hits += 1;
+    sumMs += ms;
+    setScore(score + pts);
+    avgEl.textContent = Math.round(sumMs / hits) + "ms";
+    hint.textContent = ms + "ms · +" + pts + "점";
+
+    scheduleNext(320, 1150);
+  }
+
+  function start() {
+    phase = "playing";
+    score = 0;
+    hits = 0;
+    misses = 0;
+    sumMs = 0;
+    setScore(0);
+    avgEl.textContent = "—";
+    timeEl.textContent = "30.0";
+    intro.hidden = true;
+    result.hidden = true;
+    result.innerHTML = "";
+    hint.textContent = "표적이 나타나면 누르세요.";
+    endsAt = performance.now() + ROUND_MS;
+    rafId = window.requestAnimationFrame(tick);
+    scheduleNext(700, 1400);
+  }
+
+  function finish() {
+    phase = "over";
+    window.cancelAnimationFrame(rafId);
+    window.clearTimeout(spawnTimer);
+    hideTarget();
+    timeEl.textContent = "0.0";
+
+    var best = readBest();
+    var isNewBest = score > best;
+    if (isNewBest) { best = score; saveBest(best); }
+
+    var avg = hits ? Math.round(sumMs / hits) + "ms" : "—";
+
+    result.innerHTML = "";
+    var h1 = document.createElement("h1");
+    h1.textContent = isNewBest ? "NEW BEST" : "TIME UP";
+    result.appendChild(h1);
+
+    var big = document.createElement("div");
+    big.className = "big-score";
+    big.textContent = String(score);
+    result.appendChild(big);
+
+    var grid = document.createElement("div");
+    grid.className = "result-grid";
+    [
+      ["맞힌 수", hits + "회"],
+      ["놓친 수", misses + "회"],
+      ["평균 반응", avg],
+      ["최고 점수", String(best)]
+    ].forEach(function (pair) {
+      var cell = document.createElement("div");
+      cell.className = "result-cell";
+      cell.setAttribute("aria-label", pair[0] + " " + pair[1]);
+      var k = document.createElement("span");
+      k.className = "k";
+      k.textContent = pair[0];
+      var v = document.createElement("span");
+      v.className = "v";
+      v.textContent = pair[1];
+      cell.appendChild(k);
+      cell.appendChild(v);
+      grid.appendChild(cell);
+    });
+    result.appendChild(grid);
+
+    var again = document.createElement("button");
+    again.type = "button";
+    again.className = "start";
+    again.textContent = "다시 하기";
+    again.addEventListener("click", start);
+    result.appendChild(again);
+
+    var tip = document.createElement("p");
+    tip.className = "tip";
+    tip.textContent = "TAP OR SPACE";
+    result.appendChild(tip);
+
+    result.hidden = false;
+    hint.textContent = "다시 하려면 버튼을 누르세요.";
+
+    /* 포털(game.html)에 점수를 알려 줍니다. 포털이 없으면 조용히 넘어갑니다. */
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          { type: "game:score", slug: "demo", score: score, best: best },
+          "*"
+        );
+      }
+    } catch (e) {}
+  }
+
+  /* 누르기: 놀이판 어디를 눌러도 됩니다. */
+  stage.addEventListener("pointerdown", function (e) {
+    if (phase !== "playing") return;
+    e.preventDefault();
+    tap();
+  });
+
+  /* 키보드 */
+  window.addEventListener("keydown", function (e) {
+    if (e.code !== "Space" && e.code !== "Enter") return;
+    if (e.repeat) return;
+    if (e.target && (e.target.tagName === "BUTTON")) {
+      /* 포커스가 버튼에 있으면 브라우저 기본 동작(클릭)에 맡깁니다. */
+      if (phase !== "playing") return;
+    }
+    e.preventDefault();
+    if (phase === "playing") tap();
+    else start();
+  });
+
+  startBtn.addEventListener("click", start);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 포털</title>
+<meta name="description" content="직접 만든 게임을 하나씩 모아 두는 아케이드. 아직 공개 전입니다.">
+<meta name="robots" content="noindex, nofollow">
+
+<!-- PWA -->
+<meta name="theme-color" content="#07070d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2efe3" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="게임 포털">
+
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">P</span>
+    <h1 class="site-title"><a href="index.html" id="site-title">게임 포털</a></h1>
+  </div>
+  <p class="tagline" id="site-tagline">직접 만든 게임을 하나씩 모아 두는 곳</p>
+</header>
+
+<div class="wrap">
+  <div class="coin-bar" aria-hidden="true">
+    <span class="live">● READY</span>
+    <span class="spacer"></span>
+    <span>1 PLAYER</span>
+    <span class="spacer"></span>
+    <span id="coin-credit">CREDIT 00</span>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <!-- 로그인 상태 -->
+  <div class="account-bar" id="account-bar">
+    <p class="account-text" id="account-text">로그인하면 플레이 기록에 맞춰 게임이 정리됩니다.</p>
+    <button class="mini-btn" id="account-btn" type="button">로그인</button>
+  </div>
+
+  <!-- (a) 개인화: 최근/자주 플레이한 게임 (로그인했을 때만) -->
+  <section class="panel" id="personal" hidden aria-labelledby="personal-title">
+    <div class="section-head">
+      <h2 class="section-title" id="personal-title">내 플레이 기록</h2>
+      <div class="sort-toggle" id="sort-toggle" role="group" aria-label="정렬 기준">
+        <button type="button" data-sort="recent" aria-pressed="true">최근순</button>
+        <button type="button" data-sort="frequent" aria-pressed="false">자주 한 순</button>
+      </div>
+    </div>
+    <div class="list" id="personal-list"></div>
+    <p class="hint-line" id="personal-hint" hidden></p>
+  </section>
+
+  <!-- (b) 추천 게임 1~2개 -->
+  <section class="panel" id="recommend" hidden aria-labelledby="recommend-title">
+    <div class="section-head">
+      <h2 class="section-title" id="recommend-title">추천 게임</h2>
+      <p class="count" id="recommend-note"></p>
+    </div>
+    <div class="list" id="recommend-list"></div>
+  </section>
+
+  <!-- (c) 전체 게임 캐러셀 -->
+  <section class="showcase" aria-labelledby="showcase-title">
+    <div class="showcase-head">
+      <h2 class="mono-label" id="showcase-title">전체 게임</h2>
+      <p class="count" id="catalog-count"></p>
+    </div>
+
+    <div class="carousel" id="carousel" role="group" aria-roledescription="캐러셀"
+         aria-label="게임 선택. 좌우로 넘겨 볼 수 있습니다.">
+      <div class="track" id="track">
+        <div class="slide">
+          <div class="slide-media">
+            <div class="thumb-fallback">···</div>
+          </div>
+          <div class="slide-body">
+            <p class="loading">불러오는 중…</p>
+          </div>
+        </div>
+      </div>
+      <button class="nav prev" id="prev" type="button" aria-label="이전 게임">‹</button>
+      <button class="nav next" id="next" type="button" aria-label="다음 게임">›</button>
+    </div>
+
+    <div class="dots" id="dots" role="tablist" aria-label="게임 선택"></div>
+    <p class="hint-line" id="carousel-hint">카드를 눌러 게임을 시작하세요.</p>
+  </section>
+
+  <section aria-labelledby="list-title">
+    <div class="section-head">
+      <h2 class="section-title" id="list-title">전체 목록</h2>
+      <p class="count" id="list-count"></p>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <div class="notice notice-error" id="error" hidden></div>
+
+  <noscript>
+    <div class="notice notice-warn">
+      <p class="notice-title">자바스크립트가 꺼져 있습니다</p>
+      <p>게임 목록을 그리려면 브라우저에서 자바스크립트를 켜 주세요.</p>
+    </div>
+  </noscript>
+</main>
+
+<footer class="site-footer">
+  <p id="footer-note"></p>
+  <p id="business-info"></p>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/paywall.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

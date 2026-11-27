@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>게임 · 게임 포털</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#07070d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2efe3" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="page-game">
+
+<header class="wrap">
+  <div class="game-bar">
+    <a class="back" href="index.html">← 목록</a>
+    <div class="game-head">
+      <h1 class="game-title" id="game-title">게임</h1>
+      <p class="game-sub" id="game-sub"></p>
+    </div>
+    <span class="badge" id="game-badge" hidden></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="notice" hidden></div>
+
+  <div class="stage-player" id="player">
+    <div class="center-box">
+      <p>불러오는 중…</p>
+    </div>
+  </div>
+
+  <p class="game-foot" id="game-foot" hidden></p>
+
+  <noscript>
+    <div class="notice notice-warn">
+      <p>게임을 열려면 브라우저에서 자바스크립트를 켜 주세요.</p>
+    </div>
+  </noscript>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/paywall.js"></script>
+<script src="js/game.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

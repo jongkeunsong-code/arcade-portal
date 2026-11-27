@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="블록 채우기 미리보기">
+  <defs>
+    <radialGradient id="b" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#101a26"/>
+      <stop offset="100%" stop-color="#08080f"/>
+    </radialGradient>
+    <pattern id="s" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.2" fill="#000" opacity="0.3"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#b)"/>
+
+  <g>
+    <rect x="330" y="70" width="360" height="360" rx="8" fill="#12121e" stroke="#232336" stroke-width="4"/>
+
+    <g fill="#59d8ff">
+      <rect x="344" y="84" width="40" height="40" rx="4"/>
+      <rect x="386" y="84" width="40" height="40" rx="4"/>
+      <rect x="428" y="84" width="40" height="40" rx="4"/>
+      <rect x="344" y="126" width="40" height="40" rx="4"/>
+    </g>
+
+    <g fill="#ff4fa3">
+      <rect x="470" y="84" width="40" height="40" rx="4"/>
+      <rect x="512" y="84" width="40" height="40" rx="4"/>
+      <rect x="512" y="126" width="40" height="40" rx="4"/>
+      <rect x="554" y="126" width="40" height="40" rx="4"/>
+    </g>
+
+    <g fill="#3ef2a4">
+      <rect x="344" y="168" width="40" height="40" rx="4"/>
+      <rect x="344" y="210" width="40" height="40" rx="4"/>
+      <rect x="386" y="210" width="40" height="40" rx="4"/>
+    </g>
+
+    <g fill="#f1f1f6" opacity="0.9">
+      <rect x="470" y="168" width="40" height="40" rx="4"/>
+      <rect x="554" y="168" width="40" height="40" rx="4"/>
+      <rect x="596" y="210" width="40" height="40" rx="4"/>
+    </g>
+
+    <g fill="none" stroke="#3a3a5c" stroke-width="3">
+      <rect x="344" y="252" width="40" height="40" rx="4"/>
+      <rect x="386" y="252" width="40" height="40" rx="4"/>
+      <rect x="428" y="252" width="40" height="40" rx="4"/>
+    </g>
+
+    <g fill="#8b8ba5" opacity="0.5">
+      <rect x="470" y="252" width="40" height="40" rx="4"/>
+      <rect x="512" y="252" width="40" height="40" rx="4"/>
+      <rect x="554" y="252" width="40" height="40" rx="4"/>
+      <rect x="596" y="252" width="40" height="40" rx="4"/>
+    </g>
+  </g>
+
+  <g font-family="ui-monospace, Menlo, Consolas, monospace">
+    <text x="48" y="100" font-size="32" letter-spacing="8" fill="#59d8ff">FILL</text>
+    <text x="48" y="142" font-size="21" letter-spacing="4" fill="#8b8ba5">DROP · CLEAR</text>
+  </g>
+
+  <rect width="800" height="450" fill="url(#s)"/>
+</svg>
