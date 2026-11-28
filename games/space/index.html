@@ -840,7 +840,7 @@
       return;
     }
 
-    player.inv = 2.6;
+    player.inv = 2.8;
     player.doubleT = 0;
     player.x = W / 2;
     player.y = H - 42 * S;
@@ -1072,7 +1072,7 @@
       for (var i = 0; i < enemies.length; i++) {
         if (enemies[i].state === "idle") pool.push(enemies[i]);
       }
-      if (pool.length) enemyShoot(pool[Math.floor(Math.random() * pool.length)], 0.13, true);
+      if (pool.length) enemyShoot(pool[Math.floor(Math.random() * pool.length)], 0.09, true);
     }
 
     for (var k = 0; k < enemies.length; k++) {
