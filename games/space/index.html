@@ -710,7 +710,7 @@
     bannerText = "WAVE " + wave;
     bannerT = isFirst ? 2.2 : 2.0;
     diveTimer = 2.6;
-    fireTimer = isFirst ? 2.6 : 2.2;
+    fireTimer = isFirst ? 3.2 : 2.4;
   }
 
   function nextWave() {
@@ -817,6 +817,7 @@
     if (player.shield) {
       player.shield = false;
       player.inv = 1.4;
+      ebullets.length = 0;
       boom(player.x, player.y, "#59d8ff", 18, 1);
       popup("SHIELD", player.x, player.y - 24 * S, "#59d8ff");
       sfxBigHit();
@@ -825,6 +826,7 @@
 
     lives -= 1;
     updateHud();
+    ebullets.length = 0;
     boom(player.x, player.y, "#59d8ff", 34, 1.3);
     sfxBigHit();
 
@@ -838,7 +840,7 @@
       return;
     }
 
-    player.inv = 2.3;
+    player.inv = 2.6;
     player.doubleT = 0;
     player.x = W / 2;
     player.y = H - 42 * S;
@@ -909,7 +911,7 @@
       } else if (e.state === "idle") {
         var sl = formationSlot(e.col, e.row);
         e.x = sl.x + sway;
-        e.y = sl.y;
+        e.y = sl.y + Math.sin(clock * 2.4 + e.col * 0.55 + e.row * 0.4) * 1.6 * S;
       } else if (e.state === "dive") {
         var d = e.dive;
         d.t += dt / d.dur;
@@ -959,14 +961,19 @@
     enemies = alive;
   }
 
-  function enemyShoot(e, spread) {
+  function enemyShoot(e, spread, straight) {
     if (state !== "playing" || !player.alive) return;
-    var dx = player.x - e.x;
-    var dy = player.y - e.y;
-    var len = Math.sqrt(dx * dx + dy * dy) || 1;
     var speed = clamp(185 * S + wave * 12 * S, 150 * S, 460 * S);
-    var a = Math.atan2(dy, dx) + rand(-(spread || 0.16), spread || 0.16);
-    if (Math.sin(a) < 0.15) a = Math.PI / 2;
+    var a;
+    if (straight) {
+      /* 편대 사격은 곧장 아래로 — 플레이어를 정확히 조준하지 않습니다. */
+      a = Math.PI / 2 + rand(-(spread || 0.14), spread || 0.14);
+    } else {
+      var dx = player.x - e.x;
+      var dy = player.y - e.y;
+      a = Math.atan2(dy, dx) + rand(-(spread || 0.16), spread || 0.16);
+      if (Math.sin(a) < 0.15) a = Math.PI / 2;
+    }
     ebullets.push({
       x: e.x,
       y: e.y + e.r * 0.8,
@@ -1002,6 +1009,7 @@
   function updateEnemyBullets(dt) {
     for (var i = ebullets.length - 1; i >= 0; i--) {
       var b = ebullets[i];
+      if (!b) break;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
@@ -1064,7 +1072,7 @@
       for (var i = 0; i < enemies.length; i++) {
         if (enemies[i].state === "idle") pool.push(enemies[i]);
       }
-      if (pool.length) enemyShoot(pool[Math.floor(Math.random() * pool.length)], 0.2);
+      if (pool.length) enemyShoot(pool[Math.floor(Math.random() * pool.length)], 0.13, true);
     }
 
     for (var k = 0; k < enemies.length; k++) {
