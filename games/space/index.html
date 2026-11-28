@@ -617,15 +617,16 @@
      ============================================================ */
   function initStars() {
     stars = [];
-    var n = Math.round((W * H) / 8000);
-    n = clamp(n, 30, 130);
+    var n = Math.round((W * H) / 4800);
+    n = clamp(n, 40, 190);
     for (var i = 0; i < n; i++) {
       stars.push({
         x: Math.random() * W,
         y: Math.random() * H,
         z: rand(0.25, 1),
         tw: Math.random() * PI2,
-        r: rand(0.5, 1.5)
+        r: rand(0.5, 1.6),
+        tint: Math.random() < 0.14 ? (Math.random() < 0.5 ? "89, 216, 255" : "255, 79, 163") : null
       });
     }
   }
@@ -709,7 +710,7 @@
     bannerText = "WAVE " + wave;
     bannerT = isFirst ? 2.2 : 2.0;
     diveTimer = 2.6;
-    fireTimer = 2.0;
+    fireTimer = isFirst ? 2.6 : 2.2;
   }
 
   function nextWave() {
@@ -963,7 +964,7 @@
     var dx = player.x - e.x;
     var dy = player.y - e.y;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
-    var speed = clamp(205 * S + wave * 13 * S, 170 * S, 480 * S);
+    var speed = clamp(185 * S + wave * 12 * S, 150 * S, 460 * S);
     var a = Math.atan2(dy, dx) + rand(-(spread || 0.16), spread || 0.16);
     if (Math.sin(a) < 0.15) a = Math.PI / 2;
     ebullets.push({
@@ -1010,7 +1011,7 @@
       }
 
       if (state === "playing" && player.alive && player.inv <= 0) {
-        if (Math.abs(b.x - player.x) < player.r * 0.9 && Math.abs(b.y - player.y) < player.r * 1.1) {
+        if (Math.abs(b.x - player.x) < player.r * 0.78 && Math.abs(b.y - player.y) < player.r * 0.95) {
           ebullets.splice(i, 1);
           playerHit();
         }
@@ -1058,12 +1059,12 @@
     /* 편대에서 한 발씩 */
     fireTimer -= dt;
     if (fireTimer <= 0) {
-      fireTimer = Math.max(0.62, 1.9 - wave * 0.13);
+      fireTimer = Math.max(0.9, 2.6 - wave * 0.15);
       var pool = [];
       for (var i = 0; i < enemies.length; i++) {
         if (enemies[i].state === "idle") pool.push(enemies[i]);
       }
-      if (pool.length) enemyShoot(pool[Math.floor(Math.random() * pool.length)], 0.1);
+      if (pool.length) enemyShoot(pool[Math.floor(Math.random() * pool.length)], 0.2);
     }
 
     for (var k = 0; k < enemies.length; k++) {
@@ -1150,12 +1151,12 @@
   function drawStars() {
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i];
-      var a = (0.25 + s.z * 0.7) * (0.72 + 0.28 * Math.sin(s.tw));
-      ctx.fillStyle = "rgba(226, 240, 255, " + a.toFixed(3) + ")";
+      var a = (0.3 + s.z * 0.7) * (0.7 + 0.3 * Math.sin(s.tw));
+      ctx.fillStyle = "rgba(" + (s.tint || "226, 240, 255") + ", " + a.toFixed(3) + ")";
       var r = s.r * (0.7 + s.z * 0.6);
       ctx.fillRect(s.x, s.y, r, r);
       if (s.z > 0.86) {
-        ctx.fillStyle = "rgba(89, 216, 255, " + (a * 0.35).toFixed(3) + ")";
+        ctx.fillStyle = "rgba(" + (s.tint || "89, 216, 255") + ", " + (a * 0.32).toFixed(3) + ")";
         ctx.fillRect(s.x - r, s.y + r * 1.6, r * 3, r);
       }
     }
