@@ -8,7 +8,7 @@
    · 서비스 워커는 http(s) 에서만 동작합니다(file:// 에서는 등록되지 않음).
    ============================================================ */
 
-var VERSION = "v7";
+var VERSION = "v8";
 var CACHE = "game-portal-" + VERSION;
 
 var PRECACHE = [
