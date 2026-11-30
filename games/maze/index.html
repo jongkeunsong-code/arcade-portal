@@ -1,0 +1,1902 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>미로 먹기</title>
+<meta name="theme-color" content="#07070d">
+<style>
+  /* 게임은 이 파일 하나로 완결됩니다. 외부 라이브러리·이미지를 쓰지 않습니다. */
+  *,
+  *::before,
+  *::after { box-sizing: border-box; }
+
+  :root {
+    color-scheme: dark;
+    --bg: #07070d;
+    --surface: #0f0f19;
+    --line: #24243a;
+    --neon: #3ef2a4;
+    --neon-2: #ff4fa3;
+    --neon-3: #59d8ff;
+    --gold: #ffe066;
+    --mono: ui-monospace, Menlo, Consolas, "D2Coding", monospace;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: #f1f1f6;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic",
+      "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .game {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    height: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------------- 상단 표시창 ---------------- */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    flex: 0 0 auto;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 3px 6px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  .k {
+    font-family: var(--mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.14em;
+    color: #8b8ba5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .v {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: #f1f1f6;
+  }
+
+  .v.neon { color: var(--neon); }
+  .v.pop { color: var(--neon-2); letter-spacing: 0.06em; }
+  .v.ice { color: var(--neon-3); }
+
+  /* ---------------- 놀이판 ---------------- */
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border: 2px solid #2d2d46;
+    border-radius: 6px;
+    background: #04040c;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  /* CRT 주사선 */
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.22) 0,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.35;
+  }
+
+  #board {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* ---------------- 덮개 ---------------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 14px;
+    background: rgba(5, 5, 11, 0.88);
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  .overlay[hidden] { display: none; }
+
+  #intro { background: rgba(5, 5, 11, 0.82); }
+
+  .overlay h1 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 1.15rem;
+    letter-spacing: 0.18em;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 224, 102, 0.5);
+  }
+
+  .overlay h1.record {
+    color: var(--neon);
+    text-shadow: 0 0 18px rgba(62, 242, 164, 0.6);
+  }
+
+  .overlay p {
+    margin: 0;
+    max-width: 26em;
+    color: #b9b9cd;
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .overlay .keys {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    line-height: 1.9;
+    letter-spacing: 0.02em;
+    color: #8b8ba5;
+  }
+
+  .overlay .keys b {
+    color: #e6e6f0;
+    font-weight: 600;
+  }
+
+  .start {
+    min-width: 132px;
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 10px 20px;
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    background: var(--gold);
+    color: #1a1403;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .start:active { transform: translateY(1px); }
+
+  .start.ghost {
+    background: transparent;
+    color: var(--gold);
+  }
+
+  .start:focus-visible,
+  .pad button:focus-visible,
+  .side button:focus-visible,
+  .mini:focus-visible {
+    outline: 2px solid var(--neon-3);
+    outline-offset: 2px;
+  }
+
+  .tip {
+    font-family: var(--mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.12em;
+    color: #7a7a92;
+    margin: 0;
+  }
+
+  .mini {
+    margin-top: 2px;
+    padding: 5px 12px;
+    border: 1px solid #3d3d5c;
+    border-radius: 999px;
+    background: transparent;
+    color: #8b8ba5;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+
+  .mini.on {
+    border-color: var(--neon-3);
+    color: var(--neon-3);
+  }
+
+  .big-score {
+    font-family: var(--mono);
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+    max-width: 260px;
+    margin: 0;
+  }
+
+  .result-cell {
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    text-align: left;
+  }
+
+  .result-cell .k { display: block; }
+  .result-cell .v { font-size: 0.82rem; }
+
+  /* ---------------- 조작 ---------------- */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex: 0 0 auto;
+    padding: 0 4px;
+  }
+
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    width: min(46vw, 178px);
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+  }
+
+  .pad button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid #3d3d5c;
+    border-radius: 8px;
+    background: #141422;
+    color: #e8e8f2;
+    font-family: var(--mono);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pad button[data-dir="up"] { grid-area: 1 / 2; }
+  .pad button[data-dir="left"] { grid-area: 2 / 1; }
+  .pad button[data-dir="right"] { grid-area: 2 / 3; }
+  .pad button[data-dir="down"] { grid-area: 3 / 2; }
+
+  .pad .hub {
+    grid-area: 2 / 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #0b0b14;
+    color: #35354f;
+    font-size: 0.5rem;
+  }
+
+  .pad button.on,
+  .pad button:active {
+    border-color: var(--gold);
+    background: #3a3111;
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.35);
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .side button {
+    width: 54px;
+    min-height: 40px;
+    padding: 0;
+    border: 1px solid #3d3d5c;
+    border-radius: 6px;
+    background: #141422;
+    color: #c9c9dd;
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .side button.on {
+    border-color: var(--neon-3);
+    color: var(--neon-3);
+    box-shadow: 0 0 10px rgba(89, 216, 255, 0.3);
+  }
+
+  .side button:active { background: #1f1f33; }
+
+  /* 아주 짧은 화면(가로 모드 등)에서는 여백을 줄입니다. */
+  @media (max-height: 640px) {
+    .pad { width: min(38vw, 138px); }
+    .side button { width: 46px; min-height: 34px; font-size: 0.82rem; }
+    .overlay .keys { display: none; }
+    .overlay { gap: 5px; }
+    .big-score { font-size: 1.5rem; }
+  }
+
+  @media (max-width: 340px) {
+    .k { font-size: 0.44rem; }
+    .v { font-size: 0.8rem; }
+    .pad { width: min(44vw, 150px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <div class="hud">
+    <div class="stat"><span class="k">SCORE</span><span class="v neon" id="score">0</span></div>
+    <div class="stat"><span class="k">STAGE</span><span class="v ice" id="stageNo">1</span></div>
+    <div class="stat"><span class="k">LIFE</span><span class="v pop" id="lives">●●●</span></div>
+    <div class="stat"><span class="k">BEST</span><span class="v" id="best">0</span></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="board"></canvas>
+
+    <!-- 시작 안내 -->
+    <div class="overlay" id="intro">
+      <h1>미로 먹기</h1>
+      <p>미로의 점을 모두 먹으면 다음 스테이지로.<br>파란 파워 점을 먹으면 유령이 겁을 먹어 쫓아와 잡을 수 있습니다.</p>
+      <p class="keys">
+        <b>방향키 / WASD</b> 이동 · <b>P</b> 일시정지 · <b>M</b> 소리<br>
+        화면을 밀거나(스와이프) 아래 버튼을 눌러도 움직입니다.
+      </p>
+      <button class="start" id="startBtn" type="button">시작</button>
+      <p class="tip">TAP TO START</p>
+      <button class="mini" id="soundBtn" type="button">소리 켜기</button>
+    </div>
+
+    <!-- 일시정지 -->
+    <div class="overlay" id="paused" hidden>
+      <h1>일시정지</h1>
+      <p>잠시 멈췄습니다. 이어서 하거나 새로 시작하세요.</p>
+      <button class="start" id="resumeBtn" type="button">계속하기</button>
+      <button class="start ghost" id="restartFromPause" type="button">새로 시작</button>
+    </div>
+
+    <!-- 게임 오버 -->
+    <div class="overlay" id="over" hidden>
+      <h1 id="overTitle">GAME OVER</h1>
+      <div class="big-score" id="finalScore">0</div>
+      <div class="result-grid">
+        <div class="result-cell"><span class="k">스테이지</span><span class="v" id="finalStage">1</span></div>
+        <div class="result-cell"><span class="k">먹은 유령</span><span class="v" id="finalGhosts">0</span></div>
+        <div class="result-cell"><span class="k">최고</span><span class="v" id="finalBest">0</span></div>
+      </div>
+      <button class="start" id="againBtn" type="button">다시 하기</button>
+      <p class="tip">TAP OR SPACE</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="pad" id="pad" role="group" aria-label="이동 버튼">
+      <button type="button" data-dir="up" aria-label="위로 이동">↑</button>
+      <button type="button" data-dir="left" aria-label="왼쪽으로 이동">←</button>
+      <span class="hub" aria-hidden="true">●</span>
+      <button type="button" data-dir="right" aria-label="오른쪽으로 이동">→</button>
+      <button type="button" data-dir="down" aria-label="아래로 이동">↓</button>
+    </div>
+    <div class="side">
+      <button type="button" id="pauseBtn" aria-label="일시정지">Ⅱ</button>
+      <button type="button" id="soundBtn2" aria-label="소리 켜기/끄기">♪</button>
+      <button type="button" id="restartBtn" aria-label="새로 시작">⟲</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     0. 상수
+     ============================================================ */
+  var SLUG = "maze";
+  var BEST_KEY = "maze:best";
+  var MUTE_KEY = "maze:muted";
+  var MONO = 'ui-monospace, Menlo, Consolas, "D2Coding", monospace';
+  var PI = Math.PI;
+  var PI2 = Math.PI * 2;
+
+  /* 미로: # 벽, . 점, o 파워 점, - 유령집 문, 공백 = 빈 길(집 안) */
+  var MAP = [
+    "###################",
+    "#........#........#",
+    "#o##.###.#.###.##o#",
+    "#.##.###.#.###.##.#",
+    "#.................#",
+    "#....#.......#....#",
+    "#.##.#.#####.#.##.#",
+    "#.................#",
+    "#####.###-###.#####",
+    "#####.#     #.#####",
+    "#####.#     #.#####",
+    "#####.#     #.#####",
+    "#####.#######.#####",
+    "#.................#",
+    "#.##.#.#####.#.##.#",
+    "#....#.......#....#",
+    "#.##.###.#.###.##.#",
+    "#....#.......#....#",
+    "#o##.#.#####.#.##o#",
+    "#.................#",
+    "###################"
+  ];
+
+  var COLS = 19;
+  var ROWS = 21;
+
+  var UP = { x: 0, y: -1 };
+  var LEFT = { x: -1, y: 0 };
+  var DOWN = { x: 0, y: 1 };
+  var RIGHT = { x: 1, y: 0 };
+  var NONE = { x: 0, y: 0 };
+  var DIRS = [UP, LEFT, DOWN, RIGHT];
+
+  var COLORS = {
+    wall: "#2f6bff",
+    wallFill: "#0a1030",
+    pellet: "#ffe9b8",
+    power: "#ffd166",
+    player: "#ffe066",
+    ghost: ["#ff4d6d", "#ff8fd0", "#5ce1ff", "#ffb454"],
+    fright: "#3b4bff",
+    frightFlash: "#e8ecff"
+  };
+
+  var HOUSE_DOOR = { c: 9, r: 8 };
+  var HOUSE_EXIT = { c: 9, r: 7 };
+  var START_TILE = { c: 9, r: 13 };
+
+  /* ============================================================
+     1. 화면 요소
+     ============================================================ */
+  var stageEl = document.getElementById("stage");
+  var board = document.getElementById("board");
+  var ctx = board.getContext("2d");
+
+  var scoreEl = document.getElementById("score");
+  var stageNoEl = document.getElementById("stageNo");
+  var livesEl = document.getElementById("lives");
+  var bestEl = document.getElementById("best");
+
+  var introEl = document.getElementById("intro");
+  var pausedEl = document.getElementById("paused");
+  var overEl = document.getElementById("over");
+  var overTitle = document.getElementById("overTitle");
+  var finalScoreEl = document.getElementById("finalScore");
+  var finalStageEl = document.getElementById("finalStage");
+  var finalGhostsEl = document.getElementById("finalGhosts");
+  var finalBestEl = document.getElementById("finalBest");
+
+  var startBtn = document.getElementById("startBtn");
+  var resumeBtn = document.getElementById("resumeBtn");
+  var restartFromPause = document.getElementById("restartFromPause");
+  var againBtn = document.getElementById("againBtn");
+  var soundBtn = document.getElementById("soundBtn");
+  var soundBtn2 = document.getElementById("soundBtn2");
+  var pauseBtn = document.getElementById("pauseBtn");
+  var restartBtn = document.getElementById("restartBtn");
+  var pad = document.getElementById("pad");
+
+  /* ============================================================
+     2. 상태
+     ============================================================ */
+  var W = 360, H = 420, dpr = 1;
+  var TILE = 18, OX = 0, OY = 0;
+
+  var phase = "intro";           // intro | ready | playing | dying | clear | over | paused
+  var clock = 0;
+  var lastT = 0;
+  var phaseT = 0;
+
+  var grid = [];                 // 현재 미로(먹은 점은 공백으로)
+  var pelletsLeft = 0;
+
+  var score = 0;
+  var stage = 1;
+  var lives = 3;
+  var best = readBest();
+  var bestAtStart = best;
+  var ghostsEaten = 0;
+  var extraAwarded = false;
+
+  var frightTimer = 0;
+  var frightDuration = 7;
+  var ghostCombo = 0;
+
+  var mode = "scatter";          // scatter | chase
+  var modeIndex = 0;
+  var modeTimer = 0;
+  var MODE_PLAN = [
+    { m: "scatter", t: 7 }, { m: "chase", t: 20 },
+    { m: "scatter", t: 7 }, { m: "chase", t: 20 },
+    { m: "scatter", t: 5 }, { m: "chase", t: 25 },
+    { m: "scatter", t: 5 }, { m: "chase", t: Infinity }
+  ];
+
+  var popups = [];
+  var mazeCanvas = null;
+  var flashT = 0;
+
+  var player = {
+    c: START_TILE.c, r: START_TILE.r,
+    dir: { x: 0, y: 0 }, prog: 0,
+    x: 0, y: 0, angle: -PI / 2, mouth: 0,
+    alive: true, deathT: 0, speed: 5.3
+  };
+  var inputDir = null;
+
+  var ghosts = [];
+
+  var muted = readMuted();
+  var actx = null;
+
+  /* ============================================================
+     3. 저장 · 소리
+     ============================================================ */
+  function readBest() {
+    try {
+      var v = Number(window.localStorage.getItem(BEST_KEY));
+      return isFinite(v) && v > 0 ? Math.floor(v) : 0;
+    } catch (e) { return 0; }
+  }
+
+  function saveBest(v) {
+    try { window.localStorage.setItem(BEST_KEY, String(v)); } catch (e) {}
+  }
+
+  function readMuted() {
+    try { return window.localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function saveMuted(v) {
+    try { window.localStorage.setItem(MUTE_KEY, v ? "1" : "0"); } catch (e) {}
+  }
+
+  function initAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+    } catch (e) { actx = null; }
+  }
+
+  function tone(from, to, dur, type, vol) {
+    if (muted || !actx) return;
+    try {
+      var t0 = actx.currentTime;
+      var o = actx.createOscillator();
+      var g = actx.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(from, t0);
+      if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      g.gain.setValueAtTime(vol || 0.04, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start(t0);
+      o.stop(t0 + dur);
+    } catch (e) {}
+  }
+
+  function sfxEat(n) {
+    tone(n % 2 === 0 ? 520 : 660, 380, 0.045, "square", 0.022);
+  }
+  function sfxPower() {
+    tone(300, 760, 0.16, "triangle", 0.05);
+    setTimeout(function () { tone(760, 1140, 0.14, "triangle", 0.04); }, 130);
+  }
+  function sfxGhost() {
+    tone(1040, 620, 0.09, "square", 0.045);
+    setTimeout(function () { tone(620, 980, 0.11, "square", 0.04); }, 90);
+  }
+  function sfxDeath() {
+    tone(660, 90, 0.66, "sawtooth", 0.05);
+    setTimeout(function () { tone(320, 60, 0.4, "square", 0.035); }, 300);
+  }
+  function sfxStage() {
+    var notes = [523, 659, 784, 1047, 1319];
+    for (var i = 0; i < notes.length; i++) {
+      (function (f, d) {
+        setTimeout(function () { tone(f, f, 0.12, "triangle", 0.04); }, d);
+      })(notes[i], i * 110);
+    }
+  }
+  function sfxStart() {
+    tone(392, 523, 0.1, "triangle", 0.04);
+    setTimeout(function () { tone(523, 784, 0.14, "triangle", 0.04); }, 110);
+  }
+  function sfxExtra() {
+    tone(880, 1174, 0.1, "square", 0.04);
+    setTimeout(function () { tone(1174, 1568, 0.16, "square", 0.04); }, 110);
+  }
+
+  function updateSoundBtn() {
+    var label = muted ? "소리 켜기" : "소리 끄기";
+    if (soundBtn) {
+      soundBtn.textContent = label;
+      soundBtn.classList.toggle("on", !muted);
+    }
+    if (soundBtn2) {
+      soundBtn2.classList.toggle("on", !muted);
+      soundBtn2.textContent = "♪";
+      soundBtn2.setAttribute("aria-label", label);
+      soundBtn2.setAttribute("aria-pressed", muted ? "false" : "true");
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    saveMuted(muted);
+    updateSoundBtn();
+    if (!muted) initAudio();
+  }
+
+  /* ============================================================
+     4. 작은 도구
+     ============================================================ */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function tilePx(c) { return OX + (c + 0.5) * TILE; }
+  function tilePy(r) { return OY + (r + 0.5) * TILE; }
+
+  function isWall(c, r) {
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return true;
+    return MAP[r].charAt(c) === "#";
+  }
+
+  function isDoor(c, r) {
+    return c === HOUSE_DOOR.c && r === HOUSE_DOOR.r;
+  }
+
+  /* 플레이어가 갈 수 있는 칸 */
+  function playerCan(c, r) {
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+    var ch = MAP[r].charAt(c);
+    return ch !== "#" && ch !== "-";
+  }
+
+  /* 유령이 갈 수 있는 칸 (문은 먹힌 유령만 통과) */
+  function ghostCan(c, r, allowDoor) {
+    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+    var ch = MAP[r].charAt(c);
+    if (ch === "#") return false;
+    if (ch === "-") return !!allowDoor;
+    return true;
+  }
+
+  function actorX(a) { return OX + (a.c + 0.5 + a.dir.x * a.prog) * TILE; }
+  function actorY(a) { return OY + (a.r + 0.5 + a.dir.y * a.prog) * TILE; }
+
+  /* ============================================================
+     5. 무대 크기 · 미로 캐시
+     ============================================================ */
+  function layout() {
+    var rect = stageEl.getBoundingClientRect();
+    var nw = Math.max(200, Math.round(rect.width));
+    var nh = Math.max(240, Math.round(rect.height));
+
+    W = nw;
+    H = nh;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    board.width = Math.round(W * dpr);
+    board.height = Math.round(H * dpr);
+
+    TILE = Math.min(W / COLS, H / ROWS);
+    OX = (W - COLS * TILE) / 2;
+    OY = (H - ROWS * TILE) / 2;
+
+    buildMaze();
+    syncActors();
+    draw();
+  }
+
+  function buildMaze() {
+    mazeCanvas = document.createElement("canvas");
+    mazeCanvas.width = Math.round(W * dpr);
+    mazeCanvas.height = Math.round(H * dpr);
+    var g = mazeCanvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    g.fillStyle = "#04040c";
+    g.fillRect(0, 0, W, H);
+
+    /* 벽 채우기 */
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        if (!isWall(c, r)) continue;
+        var x = OX + c * TILE;
+        var y = OY + r * TILE;
+        var grad = g.createLinearGradient(x, y, x, y + TILE);
+        grad.addColorStop(0, "#101a3f");
+        grad.addColorStop(1, "#080d24");
+        g.fillStyle = grad;
+        g.fillRect(x, y, TILE + 0.5, TILE + 0.5);
+      }
+    }
+
+    /* 벽 테두리(길과 맞닿은 면만) — 네온 라인 */
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.strokeStyle = COLORS.wall;
+    g.lineWidth = Math.max(1.6, TILE * 0.14);
+    g.shadowColor = COLORS.wall;
+    g.shadowBlur = Math.max(4, TILE * 0.42);
+
+    for (var r2 = 0; r2 < ROWS; r2++) {
+      for (var c2 = 0; c2 < COLS; c2++) {
+        if (!isWall(c2, r2)) continue;
+        var x0 = OX + c2 * TILE;
+        var y0 = OY + r2 * TILE;
+        var x1 = x0 + TILE;
+        var y1 = y0 + TILE;
+        var i = Math.max(1, TILE * 0.09);
+        g.beginPath();
+        if (!isWall(c2, r2 - 1)) { g.moveTo(x0 + i, y0 + i); g.lineTo(x1 - i, y0 + i); }
+        if (!isWall(c2, r2 + 1)) { g.moveTo(x0 + i, y1 - i); g.lineTo(x1 - i, y1 - i); }
+        if (!isWall(c2 - 1, r2)) { g.moveTo(x0 + i, y0 + i); g.lineTo(x0 + i, y1 - i); }
+        if (!isWall(c2 + 1, r2)) { g.moveTo(x1 - i, y0 + i); g.lineTo(x1 - i, y1 - i); }
+        g.stroke();
+      }
+    }
+
+    /* 유령집 문 */
+    g.shadowColor = "#ff8fd0";
+    g.shadowBlur = Math.max(3, TILE * 0.3);
+    g.strokeStyle = "#ff8fd0";
+    g.lineWidth = Math.max(2, TILE * 0.16);
+    g.beginPath();
+    var dx0 = OX + HOUSE_DOOR.c * TILE;
+    var dy = OY + HOUSE_DOOR.r * TILE + TILE * 0.5;
+    g.moveTo(dx0 + TILE * 0.12, dy);
+    g.lineTo(dx0 + TILE * 0.88, dy);
+    g.stroke();
+    g.shadowBlur = 0;
+  }
+
+  /* ============================================================
+     6. 판 초기화 · 액터 배치
+     ============================================================ */
+  function resetPellets() {
+    grid = MAP.map(function (row) { return row.split(""); });
+    pelletsLeft = 0;
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var ch = grid[r][c];
+        if (ch === "." || ch === "o") pelletsLeft += 1;
+      }
+    }
+    /* 시작 칸의 점은 치웁니다. */
+    if (grid[START_TILE.r][START_TILE.c] === "." ||
+        grid[START_TILE.r][START_TILE.c] === "o") {
+      grid[START_TILE.r][START_TILE.c] = " ";
+      pelletsLeft -= 1;
+    }
+  }
+
+  function makeGhost(index) {
+    return {
+      index: index,
+      c: 9, r: 10,
+      dir: { x: 0, y: 0 }, prog: 0,
+      speed: 4.5,
+      state: "house",              // house | exit | grid | eaten | return
+      houseT: 0, bob: rand(0, PI2),
+      fright: false,
+      path: null,
+      x: 0, y: 0,
+      reverseOk: false,
+      slotC: 9, slotR: 10
+    };
+  }
+
+  function resetActors(keepTimers) {
+    player.c = START_TILE.c;
+    player.r = START_TILE.r;
+    player.dir = { x: 0, y: 0 };
+    player.prog = 0;
+    player.angle = -PI / 2;
+    player.alive = true;
+    player.deathT = 0;
+    inputDir = null;
+
+    var slots = [{ c: 9, r: 10 }, { c: 8, r: 10 }, { c: 10, r: 10 }];
+    var release = [0, 1.4, 3.6, 6.2];
+    ghosts = [];
+    for (var i = 0; i < 4; i++) {
+      var g = makeGhost(i);
+      if (i === 0) {
+        g.c = HOUSE_EXIT.c;
+        g.r = HOUSE_EXIT.r;
+        g.dir = { x: -1, y: 0 };
+        g.prog = 0;
+        g.state = "grid";
+      } else {
+        g.slotC = slots[i - 1].c;
+        g.slotR = slots[i - 1].r;
+        g.c = g.slotC;
+        g.r = g.slotR;
+        g.dir = { x: 0, y: 0 };
+        g.state = "house";
+        g.houseT = Math.max(0.6, release[i] - Math.min(3, (stage - 1) * 0.35));
+      }
+      ghosts.push(g);
+    }
+
+    frightTimer = 0;
+    ghostCombo = 0;
+    modeIndex = 0;
+    mode = MODE_PLAN[0].m;
+    modeTimer = MODE_PLAN[0].t;
+    if (keepTimers) return;
+    syncActors();
+  }
+
+  function syncActors() {
+    player.x = actorX(player);
+    player.y = actorY(player);
+    for (var i = 0; i < ghosts.length; i++) {
+      var g = ghosts[i];
+      g.x = ghostX(g);
+      g.y = ghostY(g);
+    }
+  }
+
+  function ghostX(g) {
+    if (g.state === "grid" || g.state === "eaten") return actorX(g);
+    if (g.state === "house") return tilePx(g.slotC);
+    return g.x;
+  }
+
+  function ghostY(g) {
+    if (g.state === "grid" || g.state === "eaten") return actorY(g);
+    if (g.state === "house") return tilePy(g.slotR) + Math.sin(g.bob) * TILE * 0.18;
+    return g.y;
+  }
+
+  /* ============================================================
+     7. 이동 (타일 단위 격자 이동)
+     ============================================================ */
+  function reverseActor(a) {
+    if (!a.dir.x && !a.dir.y) return;
+    if (a.prog > 0.0001) {
+      a.c += a.dir.x;
+      a.r += a.dir.y;
+      a.prog = 1 - a.prog;
+    }
+    a.dir = { x: -a.dir.x, y: -a.dir.y };
+  }
+
+  function setInput(d) {
+    inputDir = d;
+    if (phase !== "playing" || !player.alive) return;
+
+    if (!player.dir.x && !player.dir.y) {
+      if (playerCan(player.c + d.x, player.r + d.y)) {
+        player.dir = { x: d.x, y: d.y };
+      }
+      return;
+    }
+
+    /* 진행 중이면 반대 방향은 즉시 돕니다. */
+    if (d.x === -player.dir.x && d.y === -player.dir.y) {
+      reverseActor(player);
+      player.dir = { x: d.x, y: d.y };
+    }
+  }
+
+  /* 한 칸(타일)을 넘어선 이동을 처리합니다. onTile 도착 때 불립니다. */
+  function stepActor(a, dt, onTile) {
+    var budget = a.speed * dt;
+    var guard = 0;
+    while (budget > 0 && guard++ < 12) {
+      if (!a.dir.x && !a.dir.y) break;
+      var remain = 1 - a.prog;
+      if (budget < remain) {
+        a.prog += budget;
+        budget = 0;
+        break;
+      }
+      a.c += a.dir.x;
+      a.r += a.dir.y;
+      a.prog = 0;
+      budget -= remain;
+      if (onTile) onTile(a);
+      if (!a.dir.x && !a.dir.y) break;
+    }
+  }
+
+  function playerOnTile() {
+    var want = inputDir;
+    if (want && playerCan(player.c + want.x, player.r + want.y)) {
+      player.dir = { x: want.x, y: want.y };
+    } else if (!playerCan(player.c + player.dir.x, player.r + player.dir.y)) {
+      player.dir = { x: 0, y: 0 };
+    }
+    eatAt(player.c, player.r);
+  }
+
+  /* ============================================================
+     8. 먹기 · 점수
+     ============================================================ */
+  function eatAt(c, r) {
+    var ch = grid[r][c];
+    if (ch !== "." && ch !== "o") return;
+
+    grid[r][c] = " ";
+    pelletsLeft -= 1;
+
+    if (ch === ".") {
+      addScore(10);
+      sfxEat(pelletsLeft);
+    } else {
+      addScore(50);
+      frightDuration = Math.max(3, 7.5 - (stage - 1) * 0.65);
+      frightTimer = frightDuration;
+      ghostCombo = 0;
+      for (var i = 0; i < ghosts.length; i++) {
+        var g = ghosts[i];
+        if (g.state === "grid") {
+          g.fright = true;
+          g.reverseOk = true;
+        }
+      }
+      sfxPower();
+    }
+
+    if (pelletsLeft <= 0) {
+      addScore(100 * stage);
+      phase = "clear";
+      phaseT = 0;
+      flashT = 0;
+      sfxStage();
+    }
+  }
+
+  function addScore(n) {
+    score += n;
+    if (!extraAwarded && score >= 10000) {
+      extraAwarded = true;
+      lives += 1;
+      sfxExtra();
+    }
+    if (score > best) {
+      best = score;
+      saveBest(best);
+    }
+    updateHud();
+  }
+
+  function updateHud() {
+    scoreEl.textContent = String(score);
+    stageNoEl.textContent = String(stage);
+    livesEl.textContent = lives > 0 ? new Array(lives + 1).join("●") : "—";
+    bestEl.textContent = String(Math.max(best, score));
+  }
+
+  /* ============================================================
+     9. 유령 AI
+     ============================================================ */
+  function scatterTarget(i) {
+    if (i === 0) return { c: COLS - 2, r: 1 };
+    if (i === 1) return { c: 1, r: 1 };
+    if (i === 2) return { c: COLS - 2, r: ROWS - 2 };
+    return { c: 1, r: ROWS - 2 };
+  }
+
+  function ghostTarget(g) {
+    if (mode === "scatter") return scatterTarget(g.index);
+
+    var pc = player.c;
+    var pr = player.r;
+    var dx = player.dir.x;
+    var dy = player.dir.y;
+
+    if (g.index === 0) return { c: pc, r: pr };
+    if (g.index === 1) return { c: pc + dx * 4, r: pr + dy * 4 };
+    if (g.index === 2) {
+      var blinky = ghosts[0] || { c: pc, r: pr };
+      return { c: (pc + dx * 2) * 2 - blinky.c, r: (pr + dy * 2) * 2 - blinky.r };
+    }
+    var dist = Math.abs(g.c - pc) + Math.abs(g.r - pr);
+    if (dist > 7) return { c: pc, r: pr };
+    return scatterTarget(3);
+  }
+
+  function ghostChoose(g) {
+    var opts = [];
+    var back = { x: -g.dir.x, y: -g.dir.y };
+    var canBack = false;
+
+    for (var i = 0; i < DIRS.length; i++) {
+      var d = DIRS[i];
+      if (!ghostCan(g.c + d.x, g.r + d.y, false)) continue;
+      var isBack = (d.x === back.x && d.y === back.y);
+      if (isBack) { canBack = true; if (!g.reverseOk) continue; }
+      opts.push(d);
+    }
+    if (!opts.length) {
+      if (canBack) return back;
+      return NONE;
+    }
+    g.reverseOk = false;
+
+    if (g.fright) {
+      return opts[Math.floor(Math.random() * opts.length)];
+    }
+
+    var target = ghostTarget(g);
+    var bestD = null;
+    var bestDist = Infinity;
+    for (var k = 0; k < opts.length; k++) {
+      var nc = g.c + opts[k].x;
+      var nr = g.r + opts[k].y;
+      var ddx = nc - target.c;
+      var ddy = nr - target.r;
+      var dist = ddx * ddx + ddy * ddy;
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestD = opts[k];
+      }
+    }
+    return bestD || NONE;
+  }
+
+  function ghostOnTile(g) {
+    if (g.state === "eaten") {
+      var d = bfsDir(g.c, g.r, HOUSE_EXIT.c, HOUSE_EXIT.r, true);
+      if (d) {
+        g.dir = d;
+        return;
+      }
+    } else if (g.state === "grid") {
+      g.dir = ghostChoose(g);
+    }
+  }
+
+  /* 먹힌 유령이 집으로 돌아가는 길 — 최단 경로 방향 */
+  function bfsDir(sc, sr, tc, tr, allowDoor) {
+    if (sc === tc && sr === tr) return null;
+    var prev = new Array(COLS * ROWS);
+    for (var i = 0; i < prev.length; i++) prev[i] = -1;
+    var start = sr * COLS + sc;
+    var goal = tr * COLS + tc;
+    var queue = [start];
+    prev[start] = start;
+    var head = 0;
+
+    while (head < queue.length) {
+      var cur = queue[head++];
+      if (cur === goal) break;
+      var cc = cur % COLS;
+      var cr = (cur - cc) / COLS;
+      for (var k = 0; k < DIRS.length; k++) {
+        var nc = cc + DIRS[k].x;
+        var nr = cr + DIRS[k].y;
+        if (!ghostCan(nc, nr, allowDoor)) continue;
+        var ni = nr * COLS + nc;
+        if (prev[ni] !== -1) continue;
+        prev[ni] = cur;
+        queue.push(ni);
+      }
+    }
+    if (prev[goal] === -1) return null;
+
+    var node = goal;
+    while (prev[node] !== start && node !== start) {
+      node = prev[node];
+    }
+    if (node === start) return null;
+    var nc2 = node % COLS;
+    var nr2 = (node - nc2) / COLS;
+    return { x: nc2 - sc, y: nr2 - sr };
+  }
+
+  function startExit(g) {
+    g.state = "exit";
+    g.path = [{ c: 9, r: g.r }, { c: 9, r: 9 }, { c: 9, r: 8 }, { c: 9, r: 7 }];
+    g.x = tilePx(g.c);
+    g.y = tilePy(g.r);
+  }
+
+  function startReturn(g) {
+    g.state = "return";
+    g.path = [{ c: 9, r: 8 }, { c: 9, r: 9 }, { c: 9, r: 10 }];
+    g.x = tilePx(g.c);
+    g.y = tilePy(g.r);
+  }
+
+  function movePath(g, dt) {
+    var speed = g.state === "return" ? TILE * 6.5 : TILE * 5.2;
+    var budget = speed * dt;
+    var guard = 0;
+    while (budget > 0 && g.path && g.path.length && guard++ < 8) {
+      var wp = g.path[0];
+      var tx = tilePx(wp.c);
+      var ty = tilePy(wp.r);
+      var dx = tx - g.x;
+      var dy = ty - g.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= budget || dist < 0.5) {
+        g.x = tx;
+        g.y = ty;
+        budget -= dist;
+        g.path.shift();
+      } else {
+        g.x += (dx / dist) * budget;
+        g.y += (dy / dist) * budget;
+        budget = 0;
+      }
+    }
+
+    if (g.path && g.path.length === 0) {
+      g.path = null;
+      if (g.state === "exit") {
+        g.c = HOUSE_EXIT.c;
+        g.r = HOUSE_EXIT.r;
+        g.prog = 0;
+        g.state = "grid";
+        g.fright = frightTimer > 0;
+        g.dir = ghostCan(g.c - 1, g.r, false) ? { x: -1, y: 0 } : { x: 1, y: 0 };
+        g.reverseOk = false;
+      } else if (g.state === "return") {
+        g.c = 9;
+        g.r = 10;
+        g.slotC = 9;
+        g.slotR = 10;
+        g.state = "house";
+        g.houseT = 1.0;
+        g.fright = false;
+        g.dir = { x: 0, y: 0 };
+        g.prog = 0;
+      }
+    }
+  }
+
+  function updateGhost(g, dt) {
+    if (g.state === "house") {
+      g.bob += dt * 3.4;
+      g.houseT -= dt;
+      if (g.houseT <= 0) startExit(g);
+      return;
+    }
+    if (g.state === "exit" || g.state === "return") {
+      movePath(g, dt);
+      return;
+    }
+
+    if (g.state === "eaten") {
+      g.speed = 9.5;
+      if (!g.dir.x && !g.dir.y) {
+        var homeDir = bfsDir(g.c, g.r, HOUSE_EXIT.c, HOUSE_EXIT.r, true);
+        if (homeDir) g.dir = homeDir;
+      }
+      stepActor(g, dt, ghostOnTile);
+      if (g.c === HOUSE_EXIT.c && g.r === HOUSE_EXIT.r) {
+        startReturn(g);
+        g.x = tilePx(g.c);
+        g.y = tilePy(g.r);
+      }
+      return;
+    }
+
+    /* grid */
+    g.speed = ghostSpeed(g);
+    if (!g.dir.x && !g.dir.y) {
+      g.dir = ghostChoose(g);
+    }
+    stepActor(g, dt, ghostOnTile);
+  }
+
+  function ghostSpeed(g) {
+    if (g.state === "eaten") return 9.5;
+    if (g.fright) return 3.3;
+    var base = 4.45 + Math.min(0.6, (stage - 1) * 0.13);
+    if (mode === "chase") base += 0.2;
+    return base;
+  }
+
+  /* ============================================================
+     10. 진행
+     ============================================================ */
+  function startGame() {
+    initAudio();
+    sfxStart();
+    score = 0;
+    stage = 1;
+    lives = 3;
+    ghostsEaten = 0;
+    extraAwarded = false;
+    bestAtStart = best;
+    player.speed = 5.3;
+    popups = [];
+    resetPellets();
+    resetActors(false);
+    updateHud();
+    showOnly(null);
+    phase = "ready";
+    phaseT = 1.5;
+    clock = 0;
+    lastT = performance.now();
+    try { window.focus(); } catch (e) {}
+  }
+
+  function nextStage() {
+    stage += 1;
+    player.speed = Math.min(6.1, 5.3 + (stage - 1) * 0.12);
+    resetPellets();
+    resetActors(false);
+    updateHud();
+    phase = "ready";
+    phaseT = 1.5;
+  }
+
+  function playerHit() {
+    if (phase !== "playing") return;
+    lives -= 1;
+    phase = "dying";
+    phaseT = 1.6;
+    player.alive = false;
+    player.deathT = 0;
+    updateHud();
+    sfxDeath();
+
+    for (var i = 0; i < ghosts.length; i++) {
+      if (ghosts[i].state !== "grid") continue;
+      ghosts[i].fright = false;
+    }
+    frightTimer = 0;
+  }
+
+  function afterDeath() {
+    if (lives <= 0) {
+      endGame();
+      return;
+    }
+    resetActors(false);
+    phase = "ready";
+    phaseT = 1.4;
+  }
+
+  function endGame() {
+    phase = "over";
+    if (score > best) {
+      best = score;
+      saveBest(best);
+    }
+    updateHud();
+
+    var isRecord = score > bestAtStart && score > 0;
+    overTitle.textContent = isRecord ? "NEW RECORD!" : "GAME OVER";
+    overTitle.className = isRecord ? "record" : "";
+    finalScoreEl.textContent = String(score);
+    finalStageEl.textContent = String(stage);
+    finalGhostsEl.textContent = String(ghostsEaten);
+    finalBestEl.textContent = String(best);
+    showOnly(overEl);
+
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          { type: "game:score", slug: SLUG, score: score, best: best },
+          "*"
+        );
+      }
+    } catch (e) {}
+  }
+
+  function showOnly(el) {
+    introEl.hidden = el !== introEl;
+    pausedEl.hidden = el !== pausedEl;
+    overEl.hidden = el !== overEl;
+  }
+
+  function togglePause(on) {
+    if (on && phase === "playing") {
+      phase = "paused";
+      showOnly(pausedEl);
+    } else if (!on && phase === "paused") {
+      phase = "playing";
+      lastT = performance.now();
+      showOnly(null);
+    }
+  }
+
+  /* ============================================================
+     11. 갱신
+     ============================================================ */
+  function update(dt) {
+    clock += dt;
+
+    if (phase === "ready") {
+      phaseT -= dt;
+      if (phaseT <= 0) {
+        phase = "playing";
+        lastT = performance.now();
+      }
+      updatePopups(dt);
+      return;
+    }
+
+    if (phase === "dying") {
+      phaseT -= dt;
+      player.deathT += dt;
+      updatePopups(dt);
+      if (phaseT <= 0) afterDeath();
+      return;
+    }
+
+    if (phase === "clear") {
+      phaseT += dt;
+      flashT += dt;
+      updatePopups(dt);
+      if (phaseT > 2.2) nextStage();
+      return;
+    }
+
+    if (phase !== "playing") return;
+
+    /* 모드(쫓기/흩어지기) 전환 */
+    if (modeTimer !== Infinity) {
+      modeTimer -= dt;
+      if (modeTimer <= 0) {
+        modeIndex = Math.min(modeIndex + 1, MODE_PLAN.length - 1);
+        mode = MODE_PLAN[modeIndex].m;
+        modeTimer = MODE_PLAN[modeIndex].t;
+        for (var m = 0; m < ghosts.length; m++) {
+          if (ghosts[m].state === "grid" && !ghosts[m].fright) {
+            ghosts[m].reverseOk = true;
+          }
+        }
+      }
+    }
+
+    if (frightTimer > 0) {
+      frightTimer -= dt;
+      if (frightTimer <= 0) {
+        frightTimer = 0;
+        ghostCombo = 0;
+        for (var f = 0; f < ghosts.length; f++) {
+          ghosts[f].fright = false;
+        }
+      }
+    }
+
+    /* 플레이어 */
+    player.mouth += dt * 9;
+    if (player.dir.x || player.dir.y) {
+      player.angle = Math.atan2(player.dir.y, player.dir.x);
+    }
+    if (player.dir.x || player.dir.y) {
+      stepActor(player, dt, playerOnTile);
+    } else {
+      var want = inputDir;
+      if (want && playerCan(player.c + want.x, player.r + want.y)) {
+        player.dir = { x: want.x, y: want.y };
+        player.angle = Math.atan2(want.y, want.x);
+      }
+    }
+    player.x = actorX(player);
+    player.y = actorY(player);
+
+    /* 유령 */
+    for (var i = 0; i < ghosts.length; i++) {
+      updateGhost(ghosts[i], dt);
+    }
+    syncActors();
+
+    /* 충돌 */
+    checkGhostCollisions();
+
+    updatePopups(dt);
+  }
+
+  function checkGhostCollisions() {
+    if (phase !== "playing") return;
+    var pr = TILE * 0.46;
+    for (var i = 0; i < ghosts.length; i++) {
+      var g = ghosts[i];
+      if (g.state === "house" || g.state === "return") continue;
+      var dx = g.x - player.x;
+      var dy = g.y - player.y;
+      var d2 = dx * dx + dy * dy;
+      var reach = TILE * 0.58;
+      if (d2 > reach * reach) continue;
+
+      if (g.state === "eaten") continue;
+
+      if (g.fright) {
+        ghostCombo += 1;
+        var gain = 200 * Math.pow(2, Math.min(ghostCombo - 1, 3));
+        addScore(gain);
+        ghostsEaten += 1;
+        popups.push({
+          text: String(gain),
+          x: g.x, y: g.y, life: 0.9, max: 0.9, color: "#5ce1ff"
+        });
+        g.fright = false;
+        g.state = "eaten";
+        g.reverseOk = true;
+        sfxGhost();
+      } else {
+        playerHit();
+        return;
+      }
+    }
+  }
+
+  function updatePopups(dt) {
+    for (var i = popups.length - 1; i >= 0; i--) {
+      var p = popups[i];
+      p.life -= dt;
+      p.y -= TILE * 1.6 * dt;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+  }
+
+  /* ============================================================
+     12. 그리기
+     ============================================================ */
+  function drawPellets() {
+    var pulse = 0.72 + 0.28 * Math.sin(clock * 5.5);
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var ch = grid[r] ? grid[r][c] : " ";
+        if (ch !== "." && ch !== "o") continue;
+        var x = tilePx(c);
+        var y = tilePy(r);
+        if (ch === ".") {
+          ctx.fillStyle = COLORS.pellet;
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(1.1, TILE * 0.11), 0, PI2);
+          ctx.fill();
+        } else {
+          ctx.save();
+          ctx.shadowColor = COLORS.power;
+          ctx.shadowBlur = TILE * 0.6;
+          ctx.fillStyle = COLORS.power;
+          ctx.globalAlpha = 0.55 + 0.45 * pulse;
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(2.2, TILE * 0.29 * (0.85 + 0.15 * pulse)), 0, PI2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function drawPlayer() {
+    if (!player.alive) {
+      /* 죽는 모습: 입이 벌어지며 작아집니다. */
+      var t = clamp(player.deathT / 1.1, 0, 1);
+      var rr = TILE * 0.42 * (1 - t);
+      if (rr <= 0.6) return;
+      var open = clamp(t * 1.2, 0, 1);
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.fillStyle = COLORS.player;
+      ctx.shadowColor = COLORS.player;
+      ctx.shadowBlur = TILE * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, rr, PI * (0.5 + open * 0.95), PI * (2.5 - open * 0.95));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    var mouth = (0.06 + 0.24 * Math.abs(Math.sin(player.mouth))) * PI;
+    var r = TILE * 0.44;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+    ctx.fillStyle = COLORS.player;
+    ctx.shadowColor = COLORS.player;
+    ctx.shadowBlur = TILE * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r, mouth, PI2 - mouth);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGhost(g) {
+    if (g.state === "house" || g.state === "return") {
+      /* 집 안에서는 살짝 흔들리며 대기 */
+    }
+    var x = g.x;
+    var y = g.y;
+    var r = TILE * 0.45;
+    var eaten = g.state === "eaten";
+    var fright = g.fright;
+    var flashing = fright && frightTimer < 2 && Math.floor(frightTimer * 6) % 2 === 0;
+
+    var body = eaten ? null : (fright ? (flashing ? COLORS.frightFlash : COLORS.fright)
+                                      : COLORS.ghost[g.index]);
+
+    if (body) {
+      ctx.save();
+      ctx.fillStyle = body;
+      ctx.shadowColor = body;
+      ctx.shadowBlur = TILE * 0.5;
+      ctx.beginPath();
+      ctx.arc(x, y - r * 0.12, r, PI, 0);
+      ctx.lineTo(x + r, y + r * 0.78);
+      var seg = 4;
+      var bottom = y + r * 0.8;
+      for (var i = 0; i < seg; i++) {
+        var x0 = x + r - (2 * r / seg) * i;
+        var x1 = x0 - (2 * r / seg);
+        var up = i % 2 === 0 ? -1 : 1;
+        ctx.quadraticCurveTo((x0 + x1) / 2, bottom + up * r * 0.3, x1, bottom);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (fright && !eaten) {
+      /* 겁먹은 눈 + 지그재그 입 */
+      ctx.save();
+      ctx.fillStyle = flashing ? "#3b4bff" : "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x - r * 0.34, y - r * 0.2, r * 0.19, 0, PI2);
+      ctx.arc(x + r * 0.34, y - r * 0.2, r * 0.19, 0, PI2);
+      ctx.fill();
+      ctx.strokeStyle = flashing ? "#3b4bff" : "#ffffff";
+      ctx.lineWidth = Math.max(1, r * 0.13);
+      ctx.beginPath();
+      var mx = x - r * 0.52;
+      var my = y + r * 0.34;
+      ctx.moveTo(mx, my);
+      for (var s = 1; s <= 4; s++) {
+        ctx.lineTo(mx + (r * 1.04 / 4) * s, my + (s % 2 === 0 ? 0 : -r * 0.16));
+      }
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    /* 눈동자 */
+    var ex = (g.dir.x || 0) * r * 0.16;
+    var ey = (g.dir.y || 0) * r * 0.16;
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.32 + ex, y - r * 0.18 + ey, r * 0.26, r * 0.31, 0, 0, PI2);
+    ctx.ellipse(x + r * 0.32 + ex, y - r * 0.18 + ey, r * 0.26, r * 0.31, 0, 0, PI2);
+    ctx.fill();
+    ctx.fillStyle = "#191a33";
+    ctx.beginPath();
+    ctx.arc(x - r * 0.32 + ex * 1.9, y - r * 0.18 + ey * 1.9, r * 0.13, 0, PI2);
+    ctx.arc(x + r * 0.32 + ex * 1.9, y - r * 0.18 + ey * 1.9, r * 0.13, 0, PI2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPopups() {
+    for (var i = 0; i < popups.length; i++) {
+      var p = popups[i];
+      var a = clamp(p.life / p.max, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = "700 " + Math.round(TILE * 0.62) + "px " + MONO;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y - TILE * 0.5);
+      ctx.restore();
+    }
+  }
+
+  function drawBanner() {
+    if (phase === "ready") {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 " + Math.round(TILE * 0.95) + "px " + MONO;
+      ctx.fillStyle = "#ffe066";
+      ctx.shadowColor = "#ffe066";
+      ctx.shadowBlur = 16;
+      ctx.fillText("READY!", W / 2, OY + TILE * 15.4);
+      ctx.restore();
+      return;
+    }
+
+    if (phase === "clear") {
+      var t = clamp(flashT / 1.6, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = 0.85 * (1 - t);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 " + Math.round(TILE * 0.86) + "px " + MONO;
+      ctx.fillStyle = "#3ef2a4";
+      ctx.shadowColor = "#3ef2a4";
+      ctx.shadowBlur = 18;
+      ctx.fillText("STAGE CLEAR", W / 2, OY + TILE * 15.2);
+      ctx.font = "700 " + Math.round(TILE * 0.5) + "px " + MONO;
+      ctx.fillStyle = "#ffe066";
+      ctx.shadowColor = "#ffe066";
+      ctx.fillText("+" + (100 * stage), W / 2, OY + TILE * 16.4);
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (mazeCanvas) {
+      ctx.drawImage(mazeCanvas, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = "#04040c";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (phase === "clear" && flashT < 1.6 && Math.floor(flashT * 8) % 2 === 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = "#59d8ff";
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    drawPellets();
+
+    if (phase !== "dying") {
+      for (var i = 0; i < ghosts.length; i++) drawGhost(ghosts[i]);
+    }
+    drawPlayer();
+    drawPopups();
+    drawBanner();
+  }
+
+  /* ============================================================
+     13. 입력
+     ============================================================ */
+  function dirFromName(name) {
+    if (name === "up") return UP;
+    if (name === "down") return DOWN;
+    if (name === "left") return LEFT;
+    if (name === "right") return RIGHT;
+    return null;
+  }
+
+  function bindPad() {
+    var buttons = pad.querySelectorAll("button[data-dir]");
+    for (var i = 0; i < buttons.length; i++) {
+      (function (btn) {
+        var d = dirFromName(btn.getAttribute("data-dir"));
+        function press(e) {
+          e.preventDefault();
+          if (phase === "intro" || phase === "over") {
+            startGame();
+            return;
+          }
+          if (phase === "paused") return;
+          setInput(d);
+          btn.classList.add("on");
+        }
+        function release() { btn.classList.remove("on"); }
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+        btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      })(buttons[i]);
+    }
+  }
+
+  window.addEventListener("keydown", function (e) {
+    var c = e.code;
+    var handled = c === "ArrowUp" || c === "ArrowDown" || c === "ArrowLeft" ||
+      c === "ArrowRight" || c === "KeyW" || c === "KeyA" || c === "KeyS" ||
+      c === "KeyD" || c === "Space" || c === "KeyP" || c === "KeyM" ||
+      c === "Enter" || c === "KeyR";
+    if (handled) e.preventDefault();
+
+    if (c === "ArrowUp" || c === "KeyW") setInput(UP);
+    else if (c === "ArrowDown" || c === "KeyS") setInput(DOWN);
+    else if (c === "ArrowLeft" || c === "KeyA") setInput(LEFT);
+    else if (c === "ArrowRight" || c === "KeyD") setInput(RIGHT);
+    else if (c === "Space" || c === "Enter") {
+      if (phase === "intro" || phase === "over") startGame();
+      else if (phase === "paused") togglePause(false);
+    } else if (c === "KeyP") {
+      if (phase === "playing") togglePause(true);
+      else if (phase === "paused") togglePause(false);
+    } else if (c === "KeyM") {
+      toggleMute();
+    } else if (c === "KeyR") {
+      if (phase !== "intro") startGame();
+    }
+  }, { passive: false });
+
+  /* 스와이프 */
+  var swipe = { active: false, x: 0, y: 0, moved: false };
+
+  board.addEventListener("pointerdown", function (e) {
+    if (phase === "intro" || phase === "over") { startGame(); return; }
+    e.preventDefault();
+    swipe.active = true;
+    swipe.x = e.clientX;
+    swipe.y = e.clientY;
+    swipe.moved = false;
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  board.addEventListener("pointermove", function (e) {
+    if (!swipe.active) return;
+    var dx = e.clientX - swipe.x;
+    var dy = e.clientY - swipe.y;
+    var TH = 16;
+    if (Math.abs(dx) < TH && Math.abs(dy) < TH) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      setInput(dx > 0 ? RIGHT : LEFT);
+    } else {
+      setInput(dy > 0 ? DOWN : UP);
+    }
+    swipe.x = e.clientX;
+    swipe.y = e.clientY;
+    swipe.moved = true;
+  });
+
+  function endSwipe() { swipe.active = false; }
+  board.addEventListener("pointerup", endSwipe);
+  board.addEventListener("pointercancel", endSwipe);
+  board.addEventListener("lostpointercapture", endSwipe);
+
+  /* 화면이 가려지면 자동으로 멈춥니다. */
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && phase === "playing") togglePause(true);
+  });
+  window.addEventListener("blur", function () {
+    if (phase === "playing") togglePause(true);
+  });
+
+  /* ============================================================
+     14. 연결
+     ============================================================ */
+  startBtn.addEventListener("click", startGame);
+  againBtn.addEventListener("click", startGame);
+  restartFromPause.addEventListener("click", startGame);
+  resumeBtn.addEventListener("click", function () { togglePause(false); });
+  soundBtn.addEventListener("click", toggleMute);
+  soundBtn2.addEventListener("click", toggleMute);
+  pauseBtn.addEventListener("click", function () {
+    if (phase === "playing") togglePause(true);
+    else if (phase === "paused") togglePause(false);
+  });
+  restartBtn.addEventListener("click", function () {
+    if (phase === "playing" || phase === "paused" || phase === "ready") startGame();
+  });
+
+  introEl.addEventListener("pointerdown", function (e) {
+    if (e.target.closest && e.target.closest("button")) return;
+    startGame();
+  });
+
+  bindPad();
+
+  /* 크기 변화 */
+  var resizeQueued = false;
+  function onResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    window.requestAnimationFrame(function () {
+      resizeQueued = false;
+      layout();
+    });
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(onResize).observe(stageEl);
+  } else {
+    window.addEventListener("resize", onResize);
+  }
+  window.addEventListener("orientationchange", function () { window.setTimeout(layout, 120); });
+
+  /* ============================================================
+     15. 반복
+     ============================================================ */
+  function frame(t) {
+    window.requestAnimationFrame(frame);
+    if (!lastT) lastT = t;
+    var dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+
+    update(dt);
+    draw();
+  }
+
+  /* ============================================================
+     16. 시작
+     ============================================================ */
+  player.speed = 5.3;
+  resetPellets();
+  resetActors(false);
+  layout();
+  updateSoundBtn();
+  updateHud();
+  window.requestAnimationFrame(frame);
+
+  /* 개발용 상태 조회 (콘솔에서 확인할 때) */
+  window.mazeState = function () {
+    return {
+      phase: phase, score: score, stage: stage, lives: lives, best: best,
+      pelletsLeft: pelletsLeft, fright: Math.round(frightTimer * 10) / 10,
+      player: { c: player.c, r: player.r, dir: { x: player.dir.x, y: player.dir.y } },
+      ghosts: ghosts.map(function (g) {
+        return { i: g.index, state: g.state, c: g.c, r: g.r, fright: g.fright };
+      })
+    };
+  };
+})();
+</script>
+</body>
+</html>
