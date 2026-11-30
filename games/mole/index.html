@@ -715,9 +715,9 @@
         h.x0 = gx + c * cw;
         h.y0 = gy + r * ch;
         h.cx = h.x0 + cw / 2;
-        h.cy = h.y0 + ch * 0.70;
-        h.rx = cw * 0.395;
-        h.ry = h.rx * 0.42;
+        h.cy = h.y0 + ch * 0.735;
+        h.rx = cw * 0.335;
+        h.ry = h.rx * 0.40;
       }
     }
   }
@@ -1335,10 +1335,10 @@
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(cx - u * 0.95, cy - u * 1.55, u * 1.9, u * 1.55);
+    ctx.rect(cx - u * 0.95, cy - u * 1.55, u * 1.9, u * 1.55 + h.ry);
     ctx.clip();
 
-    ctx.translate(cx, cy + (1 - m.up) * u * 0.64);
+    ctx.translate(cx, cy + u * 0.045 + (1 - m.up) * u * 0.66);
     ctx.rotate(Math.sin(m.wob) * 0.035);
 
     if (m.phase === "hit") {
