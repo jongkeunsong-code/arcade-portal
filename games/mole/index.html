@@ -1630,7 +1630,9 @@
     var p = 1 - bannerT / bannerMax;
     var alpha = Math.min(1, bannerT / 0.25) * Math.min(1, p / 0.12 + 0.2);
     var scale = 1 + 0.25 * Math.max(0, 0.18 - p) / 0.18;
-    var size = Math.min(cell.cw * 0.62, W * 0.16);
+    /* 글자 수에 맞춰 폭을 넘지 않게 줄입니다. */
+    var fit = (W * 0.9) / (Math.max(1, bannerText.length) * 0.63);
+    var size = Math.min(cell.cw * 0.62, W * 0.16, fit);
     var color = bannerText === "FEVER TIME!" ? "#ff4fa3" : bannerText === "GO!" ? "#3ef2a4" : "#ffe066";
 
     ctx.save();
