@@ -51,6 +51,15 @@
     padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
   }
 
+  /* 미로 비율(19:21)에 맞춰 놀이판을 가운데에 둡니다. */
+  .board-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* ---------------- 상단 표시창 ---------------- */
   .hud {
     display: grid;
@@ -96,8 +105,9 @@
   /* ---------------- 놀이판 ---------------- */
   .stage {
     position: relative;
-    flex: 1;
-    min-height: 0;
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 19 / 21;
     border: 2px solid #2d2d46;
     border-radius: 6px;
     background: #04040c;
@@ -389,7 +399,8 @@
     <div class="stat"><span class="k">BEST</span><span class="v" id="best">0</span></div>
   </div>
 
-  <div class="stage" id="stage">
+  <div class="board-wrap">
+    <div class="stage" id="stage">
     <canvas id="board"></canvas>
 
     <!-- 시작 안내 -->
@@ -424,6 +435,7 @@
       </div>
       <button class="start" id="againBtn" type="button">다시 하기</button>
       <p class="tip">TAP OR SPACE</p>
+    </div>
     </div>
   </div>
 
