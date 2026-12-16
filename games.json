@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-16",
   "games": [
     {
       "slug": "demo",
@@ -46,20 +46,22 @@
     {
       "slug": "merge",
       "title": "숫자 합치기",
-      "description": "같은 숫자를 밀어 붙여 두 배로 키웁니다. 큰 숫자를 만드는 것이 목표입니다. 준비 중인 게임입니다.",
+      "description": "같은 숫자 타일을 밀어 합쳐 두 배로 키웁니다. 2048을 만들면 승리! 이동할 때마다 새 타일이 나타나고, 더 움직일 수 없으면 끝납니다. 최고 점수에 도전하세요.",
       "price_usd": 1,
       "thumbnail": "assets/thumb-merge.svg",
-      "status": "coming-soon",
+      "status": "free",
+      "updated_at": "2026-12-16",
       "tags": ["퍼즐", "숫자", "1인용"],
       "created_at": "2026-11-20"
     },
     {
       "slug": "fill",
       "title": "블록 채우기",
-      "description": "주어진 블록을 판에 끼워 한 줄씩 채워 지웁니다. 빈칸이 없도록 채우는 퍼즐입니다. 준비 중인 게임입니다.",
+      "description": "트레이의 블록을 10×10 판에 끌어 놓아 가로·세로 한 줄을 가득 채우면 지워집니다. 한 번에 여러 줄을 지우거나 연속으로 지우면 콤보 보너스! 남은 블록을 놓을 곳이 없으면 끝납니다. 최고 점수에 도전하세요.",
       "price_usd": 1,
       "thumbnail": "assets/thumb-fill.svg",
-      "status": "coming-soon",
+      "status": "free",
+      "updated_at": "2026-12-16",
       "tags": ["퍼즐", "블록", "1인용"],
       "created_at": "2026-11-20"
     },

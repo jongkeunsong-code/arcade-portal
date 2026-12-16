@@ -1,0 +1,1415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>블록 채우기</title>
+<meta name="theme-color" content="#07070d">
+<style>
+  /* 게임은 이 파일 하나로 완결됩니다. 외부 라이브러리·이미지를 쓰지 않습니다. */
+  *,
+  *::before,
+  *::after { box-sizing: border-box; }
+
+  :root {
+    color-scheme: dark;
+    --bg: #07070d;
+    --surface: #0f0f19;
+    --line: #24243a;
+    --neon: #3ef2a4;
+    --neon-2: #ff4fa3;
+    --neon-3: #59d8ff;
+    --gold: #ffe066;
+    --mono: ui-monospace, Menlo, Consolas, "D2Coding", monospace;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: #f1f1f6;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic",
+      "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .game {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------------- 상단 표시창 ---------------- */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    flex: 0 0 auto;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 3px 6px 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  .k {
+    font-family: var(--mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.14em;
+    color: #8b8ba5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .v {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: #f1f1f6;
+    white-space: nowrap;
+  }
+
+  .v.neon { color: var(--neon); }
+  .v.ice { color: var(--neon-3); }
+  .v.pop { color: var(--neon-2); }
+  .v.hot { color: var(--gold); text-shadow: 0 0 12px rgba(255, 224, 102, 0.55); }
+
+  /* ---------------- 놀이판 ---------------- */
+  .board-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    border: 2px solid #2d2d46;
+    border-radius: 6px;
+    background: radial-gradient(circle at 50% 42%, #12122a 0%, #06060e 72%);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  /* CRT 주사선 */
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.22) 0,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.35;
+  }
+
+  #board {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* ---------------- 덮개 ---------------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 14px;
+    background: rgba(5, 5, 11, 0.9);
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  .overlay[hidden] { display: none; }
+
+  .overlay h1 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 1.15rem;
+    letter-spacing: 0.16em;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 224, 102, 0.45);
+  }
+
+  .overlay h1.record {
+    color: var(--neon);
+    text-shadow: 0 0 18px rgba(62, 242, 164, 0.6);
+  }
+
+  .overlay p {
+    margin: 0;
+    max-width: 26em;
+    color: #b9b9cd;
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .overlay p .gold { color: var(--gold); font-weight: 600; }
+  .overlay p .neon { color: var(--neon); font-weight: 600; }
+
+  .overlay .keys {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    line-height: 1.9;
+    letter-spacing: 0.02em;
+    color: #8b8ba5;
+  }
+
+  .overlay .keys b {
+    color: #e6e6f0;
+    font-weight: 600;
+  }
+
+  .start {
+    min-width: 132px;
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 10px 20px;
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    background: var(--gold);
+    color: #1a1403;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .start:active { transform: translateY(1px); }
+
+  .start.ghost {
+    background: transparent;
+    color: var(--gold);
+  }
+
+  .start:focus-visible,
+  .controls button:focus-visible,
+  .mini:focus-visible {
+    outline: 2px solid var(--neon-3);
+    outline-offset: 2px;
+  }
+
+  .tip {
+    font-family: var(--mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.12em;
+    color: #7a7a92;
+    margin: 0;
+  }
+
+  .mini {
+    margin-top: 2px;
+    padding: 5px 12px;
+    border: 1px solid #3d3d5c;
+    border-radius: 999px;
+    background: transparent;
+    color: #8b8ba5;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+
+  .mini.on {
+    border-color: var(--neon-3);
+    color: var(--neon-3);
+  }
+
+  .big-score {
+    font-family: var(--mono);
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+    max-width: 270px;
+    margin: 0;
+  }
+
+  .result-cell {
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    text-align: left;
+  }
+
+  .result-cell .k { display: block; }
+  .result-cell .v { font-size: 0.82rem; }
+
+  /* ---------------- 아래 버튼 ---------------- */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .controls button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1px solid #3d3d5c;
+    border-radius: 6px;
+    background: #141422;
+    color: #c9c9dd;
+    font-family: var(--mono);
+    font-size: 1rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .controls button .lb {
+    font-size: 0.56rem;
+    letter-spacing: 0.08em;
+    color: #8b8ba5;
+  }
+
+  .controls button.on {
+    border-color: var(--neon-3);
+    color: var(--neon-3);
+    box-shadow: 0 0 10px rgba(89, 216, 255, 0.25);
+  }
+
+  .controls button:active { background: #1f1f33; }
+
+  @media (max-height: 600px) {
+    .controls button { min-height: 38px; }
+    .controls button .lb { display: none; }
+    .overlay .keys { display: none; }
+    .overlay { gap: 5px; }
+    .big-score { font-size: 1.5rem; }
+  }
+
+  @media (max-width: 340px) {
+    .k { font-size: 0.44rem; }
+    .v { font-size: 0.8rem; }
+    .result-grid { max-width: 240px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <div class="hud">
+    <div class="stat"><span class="k">SCORE</span><span class="v ice" id="score">0</span></div>
+    <div class="stat"><span class="k">BEST</span><span class="v neon" id="best">0</span></div>
+    <div class="stat"><span class="k">COMBO</span><span class="v pop" id="combo">—</span></div>
+    <div class="stat"><span class="k">LINES</span><span class="v" id="lines">0</span></div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="stage" id="stage">
+      <canvas id="board"></canvas>
+
+      <!-- 시작 안내 -->
+      <div class="overlay" id="intro">
+        <h1>블록 채우기</h1>
+        <p>아래 트레이의 블록을 판에 끌어 놓으세요.<br>
+          가로나 세로 <span class="gold">한 줄을 가득 채우면</span> 그 줄이 지워집니다.</p>
+        <p>한 번에 여러 줄을 지우거나 연속으로 지우면 <span class="neon">콤보 보너스</span>!<br>
+          남은 블록을 어디에도 놓을 수 없으면 끝납니다.</p>
+        <p class="keys">
+          <b>끌어서 놓기</b> · 또는 <b>조각을 탭한 뒤 칸을 탭</b><br>
+          <b>R</b> 새로 시작 · <b>M</b> 소리
+        </p>
+        <button class="start" id="startBtn" type="button">시작</button>
+        <p class="tip">TAP TO START</p>
+        <button class="mini" id="soundBtn" type="button">소리 켜기</button>
+      </div>
+
+      <!-- 끝 -->
+      <div class="overlay" id="over" hidden>
+        <h1 id="overTitle">GAME OVER</h1>
+        <div class="big-score" id="finalScore">0</div>
+        <div class="result-grid">
+          <div class="result-cell"><span class="k">최고</span><span class="v" id="finalBest">0</span></div>
+          <div class="result-cell"><span class="k">지운 줄</span><span class="v" id="finalLines">0</span></div>
+          <div class="result-cell"><span class="k">최고 콤보</span><span class="v" id="finalCombo">—</span></div>
+        </div>
+        <button class="start" id="againBtn" type="button">다시 하기</button>
+        <p class="tip">TAP OR SPACE</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" id="restartBtn" aria-label="새로 시작"><span>⟲</span><span class="lb">새로 시작</span></button>
+    <button type="button" id="soundBtn2" aria-label="소리 켜기/끄기"><span>♪</span><span class="lb">소리</span></button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     0. 상수 · 모양
+     ============================================================ */
+  var SLUG = "fill";
+  var BEST_KEY = "fill:best";
+  var MUTE_KEY = "fill:muted";
+  var N = 10;
+  var MONO = 'ui-monospace, Menlo, Consolas, "D2Coding", monospace';
+
+  var COLORS = ["#59d8ff", "#ff4fa3", "#3ef2a4", "#ffe066", "#c59bff", "#ffb454"];
+
+  function S(rows, wt) {
+    var h = rows.length, w = 0, cells = [], r, c;
+    for (r = 0; r < h; r++) if (rows[r].length > w) w = rows[r].length;
+    for (r = 0; r < h; r++) {
+      for (c = 0; c < w; c++) {
+        if (rows[r].charAt(c) === "X") cells.push([r, c]);
+      }
+    }
+    return { w: w, h: h, cells: cells, n: cells.length, wt: wt };
+  }
+
+  var SHAPES = [
+    S(["X"], 2.0),
+    S(["XX"], 3.8), S(["X", "X"], 3.8),
+    S(["XXX"], 3.0), S(["X", "X", "X"], 3.0),
+    S(["XXXX"], 2.0), S(["X", "X", "X", "X"], 2.0),
+    S(["XXXXX"], 1.0), S(["X", "X", "X", "X", "X"], 1.0),
+    S(["XX", "XX"], 2.4),
+    S(["XXX", "XXX"], 1.3), S(["XX", "XX", "XX"], 1.3),
+    S(["XXX", "XXX", "XXX"], 0.7),
+    S(["X.", "XX"], 2.0), S(["XX", "X."], 2.0), S(["XX", ".X"], 2.0), S([".X", "XX"], 2.0),
+    S(["X..", "X..", "XXX"], 0.9), S(["XXX", "X..", "X.."], 0.9),
+    S(["XXX", "..X", "..X"], 0.9), S(["..X", "..X", "XXX"], 0.9)
+  ];
+
+  var LINE_NAMES = ["", "", "DOUBLE!", "TRIPLE!", "QUAD!", "MEGA!!"];
+
+  /* ============================================================
+     1. 화면 요소
+     ============================================================ */
+  var stageEl = document.getElementById("stage");
+  var canvas = document.getElementById("board");
+  var ctx = canvas.getContext("2d");
+
+  var scoreEl = document.getElementById("score");
+  var bestEl = document.getElementById("best");
+  var comboEl = document.getElementById("combo");
+  var linesEl = document.getElementById("lines");
+
+  var introEl = document.getElementById("intro");
+  var overEl = document.getElementById("over");
+  var overTitle = document.getElementById("overTitle");
+  var finalScoreEl = document.getElementById("finalScore");
+  var finalBestEl = document.getElementById("finalBest");
+  var finalLinesEl = document.getElementById("finalLines");
+  var finalComboEl = document.getElementById("finalCombo");
+
+  var startBtn = document.getElementById("startBtn");
+  var againBtn = document.getElementById("againBtn");
+  var restartBtn = document.getElementById("restartBtn");
+  var soundBtn = document.getElementById("soundBtn");
+  var soundBtn2 = document.getElementById("soundBtn2");
+
+  /* ============================================================
+     2. 상태
+     ============================================================ */
+  var W = 320, H = 420, dpr = 1;
+  var cell = 30, boardX = 0, boardY = 0, boardSize = 300;
+  var trayY = 0, trayH = 80;
+  var trayGeoms = [null, null, null];
+
+  var phase = "intro";       // intro | playing | over
+  var board = emptyBoard();
+  var tray = [null, null, null];
+  var fitCache = [false, false, false];
+  var pieceSeq = 1;
+
+  var score = 0;
+  var best = readBest();
+  var bestAtStart = best;
+  var combo = 0;
+  var maxCombo = 0;
+  var totalLines = 0;
+  var selected = -1;
+  var drag = null;
+
+  var fx = [];
+  var popups = [];
+  var clock = 0;
+
+  var muted = readMuted();
+  var actx = null;
+
+  /* ============================================================
+     3. 저장 · 소리
+     ============================================================ */
+  function readBest() {
+    try {
+      var v = Number(window.localStorage.getItem(BEST_KEY));
+      return isFinite(v) && v > 0 ? Math.floor(v) : 0;
+    } catch (e) { return 0; }
+  }
+
+  function saveBest(v) {
+    try { window.localStorage.setItem(BEST_KEY, String(v)); } catch (e) {}
+  }
+
+  function readMuted() {
+    try { return window.localStorage.getItem(MUTE_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function saveMuted(v) {
+    try { window.localStorage.setItem(MUTE_KEY, v ? "1" : "0"); } catch (e) {}
+  }
+
+  function initAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+    } catch (e) { actx = null; }
+  }
+
+  function tone(from, to, dur, type, vol, delay) {
+    if (muted || !actx) return;
+    try {
+      var t0 = actx.currentTime + (delay || 0);
+      var o = actx.createOscillator();
+      var g = actx.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(from, t0);
+      if (to && to !== from) {
+        o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+      }
+      g.gain.setValueAtTime(vol || 0.03, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+
+  function sfxSelect() { tone(620, 760, 0.04, "triangle", 0.025); }
+  function sfxPlace() { tone(340, 420, 0.045, "square", 0.022); }
+  function sfxMiss() { tone(220, 150, 0.08, "square", 0.02); }
+
+  function sfxClear(lines, cbonus) {
+    var base = 440 + (lines - 1) * 110 + (cbonus - 1) * 40;
+    tone(base, base * 1.25, 0.07, "triangle", 0.04);
+    tone(base * 1.25, base * 1.5, 0.07, "triangle", 0.04, 0.06);
+    if (lines > 1 || cbonus > 1) {
+      tone(base * 1.5, base * 2, 0.12, "triangle", 0.04, 0.12);
+    }
+  }
+
+  function sfxStart() {
+    tone(392, 523, 0.1, "triangle", 0.04);
+    tone(523, 784, 0.14, "triangle", 0.04, 0.11);
+  }
+
+  function sfxEnd() {
+    tone(660, 330, 0.2, "triangle", 0.04);
+    tone(440, 220, 0.32, "triangle", 0.04, 0.18);
+    tone(220, 110, 0.44, "sawtooth", 0.035, 0.4);
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    saveMuted(muted);
+    updateSoundBtn();
+    if (!muted) { initAudio(); tone(700, 900, 0.06, "triangle", 0.03); }
+  }
+
+  function updateSoundBtn() {
+    var label = muted ? "소리 켜기" : "소리 끄기";
+    if (soundBtn) {
+      soundBtn.textContent = label;
+      soundBtn.classList.toggle("on", !muted);
+    }
+    if (soundBtn2) {
+      soundBtn2.classList.toggle("on", !muted);
+      soundBtn2.setAttribute("aria-label", label);
+      soundBtn2.setAttribute("aria-pressed", muted ? "false" : "true");
+    }
+  }
+
+  /* ============================================================
+     4. 판 · 조각
+     ============================================================ */
+  function emptyBoard() {
+    var b = [];
+    for (var r = 0; r < N; r++) {
+      var row = [];
+      for (var c = 0; c < N; c++) row.push(null);
+      b.push(row);
+    }
+    return b;
+  }
+
+  function totalWeight() {
+    var t = 0;
+    for (var i = 0; i < SHAPES.length; i++) t += SHAPES[i].wt;
+    return t;
+  }
+
+  function makePiece() {
+    var r = Math.random() * totalWeight();
+    var def = SHAPES[SHAPES.length - 1];
+    for (var i = 0; i < SHAPES.length; i++) {
+      r -= SHAPES[i].wt;
+      if (r <= 0) { def = SHAPES[i]; break; }
+    }
+    var color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    return { id: pieceSeq++, shape: def, color: color };
+  }
+
+  function canPlace(shape, r, c, b) {
+    var bb = b || board;
+    if (r < 0 || c < 0 || r + shape.h > N || c + shape.w > N) return false;
+    for (var k = 0; k < shape.cells.length; k++) {
+      var cr = r + shape.cells[k][0];
+      var cc = c + shape.cells[k][1];
+      if (bb[cr][cc]) return false;
+    }
+    return true;
+  }
+
+  function pieceFits(p) {
+    if (!p) return false;
+    var sh = p.shape;
+    for (var r = 0; r <= N - sh.h; r++) {
+      for (var c = 0; c <= N - sh.w; c++) {
+        if (canPlace(sh, r, c)) return true;
+      }
+    }
+    return false;
+  }
+
+  function refreshFit() {
+    fitCache = [false, false, false];
+    for (var i = 0; i < 3; i++) {
+      if (tray[i]) fitCache[i] = pieceFits(tray[i]);
+    }
+    return fitCache[0] || fitCache[1] || fitCache[2];
+  }
+
+  function refillTray() {
+    var set = null;
+    for (var attempt = 0; attempt < 30; attempt++) {
+      set = [makePiece(), makePiece(), makePiece()];
+      var any = false;
+      for (var i = 0; i < 3; i++) {
+        if (pieceFits(set[i])) { any = true; break; }
+      }
+      if (any) break;
+    }
+    tray = set;
+    updateTrayGeoms();
+    refreshFit();
+  }
+
+  function updateTrayGeoms() {
+    var pad = Math.max(8, Math.round(W * 0.028));
+    var slotW = (W - pad * 2) / 3;
+    for (var i = 0; i < 3; i++) {
+      var cx = pad + slotW * (i + 0.5);
+      var cy = trayY + trayH * 0.52;
+      var p = tray[i];
+      if (!p) {
+        trayGeoms[i] = { cx: cx, cy: cy, cs: cell * 0.5, w: 1, h: 1, left: cx, top: cy, right: cx, bottom: cy };
+        continue;
+      }
+      var sh = p.shape;
+      var cs = Math.min(cell * 0.62, (slotW * 0.68) / sh.w, (trayH * 0.62) / sh.h);
+      if (!isFinite(cs) || cs < 4) cs = 4;
+      trayGeoms[i] = {
+        cx: cx, cy: cy, cs: cs, w: sh.w, h: sh.h,
+        left: cx - sh.w * cs / 2, top: cy - sh.h * cs / 2,
+        right: cx + sh.w * cs / 2, bottom: cy + sh.h * cs / 2
+      };
+    }
+  }
+
+  function updateHud() {
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(Math.max(best, score));
+    comboEl.textContent = combo > 0 ? "×" + combo : "—";
+    comboEl.classList.toggle("hot", combo >= 3);
+    linesEl.textContent = String(totalLines);
+  }
+
+  /* ============================================================
+     5. 놓기 · 줄 지우기 · 점수
+     ============================================================ */
+  function placePiece(idx, r, c) {
+    if (phase !== "playing") return false;
+    var p = tray[idx];
+    if (!p) return false;
+    var sh = p.shape;
+    if (!canPlace(sh, r, c)) return false;
+
+    var k, rr2, cc2;
+    for (k = 0; k < sh.cells.length; k++) {
+      board[r + sh.cells[k][0]][c + sh.cells[k][1]] = { color: p.color };
+    }
+    tray[idx] = null;
+    if (selected === idx) selected = -1;
+    drag = null;
+    updateTrayGeoms();
+
+    var gained = sh.cells.length;
+    var placedCount = gained;
+
+    /* 가득 찬 줄 찾기 */
+    var fullRows = [], fullCols = [];
+    for (rr2 = 0; rr2 < N; rr2++) {
+      var rowFull = true;
+      for (cc2 = 0; cc2 < N; cc2++) if (!board[rr2][cc2]) { rowFull = false; break; }
+      if (rowFull) fullRows.push(rr2);
+    }
+    for (cc2 = 0; cc2 < N; cc2++) {
+      var colFull = true;
+      for (rr2 = 0; rr2 < N; rr2++) if (!board[rr2][cc2]) { colFull = false; break; }
+      if (colFull) fullCols.push(cc2);
+    }
+
+    var lineCount = fullRows.length + fullCols.length;
+    var centerX = boardX + boardSize / 2;
+    var centerY = boardY + boardSize * 0.44;
+
+    if (lineCount > 0) {
+      combo += 1;
+      if (combo > maxCombo) maxCombo = combo;
+      totalLines += lineCount;
+
+      var linePts = lineCount * 100 + (lineCount > 1 ? (lineCount - 1) * 100 : 0);
+      var comboBonus = combo > 1 ? (combo - 1) * 50 : 0;
+      gained += linePts + comboBonus;
+
+      /* 지울 칸 모으기 (가로·세로 겹침은 한 번만) */
+      var seen = {};
+      var clearCells = [];
+      var i;
+      for (i = 0; i < fullRows.length; i++) {
+        var fr = fullRows[i];
+        for (cc2 = 0; cc2 < N; cc2++) {
+          var key = fr * N + cc2;
+          if (!seen[key]) { seen[key] = true; clearCells.push({ r: fr, c: cc2 }); }
+        }
+      }
+      for (i = 0; i < fullCols.length; i++) {
+        var fc = fullCols[i];
+        for (rr2 = 0; rr2 < N; rr2++) {
+          var key2 = rr2 * N + fc;
+          if (!seen[key2]) { seen[key2] = true; clearCells.push({ r: rr2, c: fc }); }
+        }
+      }
+      for (i = 0; i < clearCells.length; i++) {
+        board[clearCells[i].r][clearCells[i].c] = null;
+      }
+
+      fx.push({ cells: clearCells, rows: fullRows.slice(), cols: fullCols.slice(), t: 0, dur: 0.34 });
+
+      popups.push({
+        text: "+" + gained, x: centerX, y: centerY - cell * 0.3,
+        t: 0, dur: 0.95, color: "#ffe066", size: cell * 0.5, rise: cell * 1.2
+      });
+      if (lineCount > 1) {
+        popups.push({
+          text: LINE_NAMES[Math.min(lineCount, 5)], x: centerX, y: centerY + cell * 0.55,
+          t: 0, dur: 1.0, color: "#59d8ff", size: cell * 0.34, rise: cell * 0.9
+        });
+      }
+      if (combo > 1) {
+        popups.push({
+          text: "COMBO ×" + combo + "  +" + comboBonus, x: centerX, y: centerY + cell * (lineCount > 1 ? 1.2 : 0.55),
+          t: 0, dur: 1.0, color: "#ff4fa3", size: cell * 0.26, rise: cell * 0.8
+        });
+      }
+      sfxClear(lineCount, combo);
+    } else {
+      combo = 0;
+      sfxPlace();
+    }
+
+    score += gained;
+    if (score > best) {
+      best = score;
+      saveBest(best);
+    }
+
+    /* 세 조각을 모두 썼으면 새로 채웁니다. */
+    if (!tray[0] && !tray[1] && !tray[2]) {
+      refillTray();
+    }
+    updateTrayGeoms();
+    updateHud();
+    refreshFit();
+    checkGameOver();
+    return true;
+  }
+
+  function checkGameOver() {
+    if (phase !== "playing") return;
+    var hasPiece = false;
+    for (var i = 0; i < 3; i++) if (tray[i]) hasPiece = true;
+    if (!hasPiece) refillTray();
+    if (!refreshFit()) endGame();
+  }
+
+  /* ============================================================
+     6. 진행
+     ============================================================ */
+  function startGame() {
+    initAudio();
+    sfxStart();
+
+    board = emptyBoard();
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    totalLines = 0;
+    selected = -1;
+    drag = null;
+    fx = [];
+    popups = [];
+    bestAtStart = best;
+
+    tray = [null, null, null];
+    refillTray();
+    updateHud();
+    showOnly(null);
+    phase = "playing";
+    try { window.focus(); } catch (e) {}
+  }
+
+  function endGame() {
+    if (phase === "over") return;
+    phase = "over";
+    drag = null;
+    selected = -1;
+    if (score > best) { best = score; saveBest(best); }
+    updateHud();
+
+    var isRecord = score > bestAtStart && score > 0;
+    overTitle.textContent = isRecord ? "NEW RECORD!" : "GAME OVER";
+    overTitle.className = isRecord ? "record" : "";
+    finalScoreEl.textContent = String(score);
+    finalBestEl.textContent = String(best);
+    finalLinesEl.textContent = String(totalLines);
+    finalComboEl.textContent = maxCombo > 0 ? "×" + maxCombo : "—";
+    showOnly(overEl);
+    sfxEnd();
+    sendScore();
+  }
+
+  function sendScore() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          { type: "game:score", slug: SLUG, score: score, best: best },
+          "*"
+        );
+      }
+    } catch (e) {}
+  }
+
+  function showOnly(el) {
+    introEl.hidden = el !== introEl;
+    overEl.hidden = el !== overEl;
+  }
+
+  /* ============================================================
+     7. 배치
+     ============================================================ */
+  function layout() {
+    var rect = stageEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    W = Math.max(200, Math.round(rect.width));
+    H = Math.max(240, Math.round(rect.height));
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    var pad = Math.max(8, Math.round(W * 0.028));
+    var gap = Math.max(6, Math.round(W * 0.03));
+    var trayZone = Math.round(H * 0.215);
+    var availW = W - pad * 2;
+    var availH = H - pad * 2 - trayZone - gap;
+
+    var c = Math.floor(Math.min(availW / N, availH / N));
+    cell = Math.max(14, c);
+    boardSize = cell * N;
+    boardX = Math.round((W - boardSize) / 2);
+    boardY = Math.round(pad + Math.max(0, (availH - boardSize) / 2));
+    trayY = boardY + boardSize + gap;
+    trayH = Math.max(40, H - trayY - pad);
+
+    updateTrayGeoms();
+  }
+
+  /* ============================================================
+     8. 그리기
+     ============================================================ */
+  function rr(x, y, w, h, r) {
+    var rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawBlock(x, y, s, color, alpha) {
+    var a = alpha == null ? 1 : alpha;
+    var rad = Math.max(2, s * 0.17);
+    ctx.save();
+    ctx.globalAlpha = a;
+    rr(x, y, s, s, rad);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    ctx.globalAlpha = a * 0.28;
+    ctx.fillStyle = "#ffffff";
+    rr(x + s * 0.12, y + s * 0.08, s * 0.76, s * 0.2, rad * 0.5);
+    ctx.fill();
+
+    ctx.globalAlpha = a * 0.22;
+    ctx.fillStyle = "#000000";
+    rr(x + s * 0.08, y + s * 0.72, s * 0.84, s * 0.2, rad * 0.5);
+    ctx.fill();
+
+    ctx.globalAlpha = a * 0.7;
+    ctx.strokeStyle = "rgba(255,255,255,0.4)";
+    ctx.lineWidth = 1;
+    rr(x + 0.5, y + 0.5, s - 1, s - 1, rad);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBoard() {
+    ctx.save();
+    rr(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, Math.max(6, cell * 0.25));
+    ctx.fillStyle = "#0c0c18";
+    ctx.fill();
+    ctx.strokeStyle = "#2d2d46";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    var pad = Math.max(1.5, cell * 0.055);
+    for (var r = 0; r < N; r++) {
+      for (var c = 0; c < N; c++) {
+        var x = boardX + c * cell;
+        var y = boardY + r * cell;
+        var v = board[r][c];
+        if (!v) {
+          rr(x + pad, y + pad, cell - pad * 2, cell - pad * 2, Math.max(2, cell * 0.16));
+          ctx.fillStyle = "#16162a";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(36,36,58,0.9)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          drawBlock(x + pad, y + pad, cell - pad * 2, v.color, 1);
+        }
+      }
+    }
+  }
+
+  function drawTray() {
+    var pad = Math.max(8, Math.round(W * 0.028));
+    ctx.save();
+    rr(pad, trayY, W - pad * 2, trayH, Math.max(6, cell * 0.2));
+    ctx.fillStyle = "rgba(15,15,25,0.62)";
+    ctx.fill();
+    ctx.strokeStyle = "#24243a";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    var draggingIdx = (drag && drag.active) ? drag.idx : -1;
+
+    for (var i = 0; i < 3; i++) {
+      var p = tray[i];
+      if (!p) continue;
+      if (i === draggingIdx) continue;
+      var g = trayGeoms[i];
+      var alpha = fitCache[i] ? 1 : 0.3;
+
+      if (selected === i) {
+        ctx.save();
+        ctx.strokeStyle = "#ffe066";
+        ctx.lineWidth = 2;
+        ctx.shadowColor = "rgba(255,224,102,0.8)";
+        ctx.shadowBlur = 12;
+        rr(g.left - g.cs * 0.35, g.top - g.cs * 0.35,
+          g.w * g.cs + g.cs * 0.7, g.h * g.cs + g.cs * 0.7, g.cs * 0.3);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (var k = 0; k < p.shape.cells.length; k++) {
+        var cr = p.shape.cells[k][0];
+        var cc = p.shape.cells[k][1];
+        var bx = g.left + cc * g.cs;
+        var by = g.top + cr * g.cs;
+        var bp = g.cs * 0.045;
+        drawBlock(bx + bp, by + bp, g.cs - bp * 2, p.color, alpha);
+      }
+    }
+  }
+
+  function drawDrag() {
+    if (!drag || !drag.active) return;
+    var p = tray[drag.idx];
+    if (!p) return;
+    var d = dragGeom(drag);
+    if (!d) return;
+
+    if (d.valid) {
+      /* 놓으면 가득 차는 줄을 미리 밝힙니다. */
+      var placed = {};
+      var k, r, c;
+      for (k = 0; k < p.shape.cells.length; k++) {
+        placed[(d.row + p.shape.cells[k][0]) * N + (d.col + p.shape.cells[k][1])] = true;
+      }
+      var pulse = 0.5 + 0.5 * Math.sin(clock * 9);
+      for (r = 0; r < N; r++) {
+        var rowFull = true;
+        for (c = 0; c < N; c++) if (!board[r][c] && !placed[r * N + c]) { rowFull = false; break; }
+        if (rowFull) {
+          ctx.fillStyle = "rgba(255,224,102," + (0.16 + 0.14 * pulse).toFixed(3) + ")";
+          ctx.fillRect(boardX, boardY + r * cell + 2, boardSize, cell - 4);
+        }
+      }
+      for (c = 0; c < N; c++) {
+        var colFull = true;
+        for (r = 0; r < N; r++) if (!board[r][c] && !placed[r * N + c]) { colFull = false; break; }
+        if (colFull) {
+          ctx.fillStyle = "rgba(255,224,102," + (0.16 + 0.14 * pulse).toFixed(3) + ")";
+          ctx.fillRect(boardX + c * cell + 2, boardY, cell - 4, boardSize);
+        }
+      }
+
+      var bp = Math.max(1.5, cell * 0.055);
+      for (k = 0; k < p.shape.cells.length; k++) {
+        var x = boardX + (d.col + p.shape.cells[k][1]) * cell;
+        var y = boardY + (d.row + p.shape.cells[k][0]) * cell;
+        drawBlock(x + bp, y + bp, cell - bp * 2, p.color, 0.72);
+      }
+    } else {
+      drawPieceCentered(d.gcx, d.gcy, p.shape, p.color, cell, 0.48);
+    }
+  }
+
+  function drawPieceCentered(cx, cy, shape, color, cs, alpha) {
+    var left = cx - shape.w * cs / 2;
+    var top = cy - shape.h * cs / 2;
+    for (var k = 0; k < shape.cells.length; k++) {
+      var x = left + shape.cells[k][1] * cs;
+      var y = top + shape.cells[k][0] * cs;
+      var pad = cs * 0.045;
+      drawBlock(x + pad, y + pad, cs - pad * 2, color, alpha);
+    }
+  }
+
+  function drawFx() {
+    for (var i = 0; i < fx.length; i++) {
+      var f = fx[i];
+      var a = 1 - f.t / f.dur;
+      if (a < 0) a = 0;
+      var k;
+      for (k = 0; k < f.cells.length; k++) {
+        var x = boardX + f.cells[k].c * cell;
+        var y = boardY + f.cells[k].r * cell;
+        var pad = Math.max(1.5, cell * 0.055);
+        ctx.save();
+        ctx.globalAlpha = a * 0.85;
+        rr(x + pad, y + pad, cell - pad * 2, cell - pad * 2, Math.max(2, cell * 0.16));
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.globalAlpha = a * 0.4;
+      ctx.fillStyle = "#ffe066";
+      for (k = 0; k < f.rows.length; k++) {
+        ctx.fillRect(boardX, boardY + f.rows[k] * cell + 2, boardSize, cell - 4);
+      }
+      for (k = 0; k < f.cols.length; k++) {
+        ctx.fillRect(boardX + f.cols[k] * cell + 2, boardY, cell - 4, boardSize);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPopups() {
+    for (var i = 0; i < popups.length; i++) {
+      var p = popups[i];
+      var a = 1 - p.t / p.dur;
+      if (a < 0) a = 0;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, a * 1.8);
+      ctx.font = "700 " + Math.round(p.size) + "px " + MONO;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y - (p.t / p.dur) * p.rise);
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    drawBoard();
+    drawDrag();
+    drawTray();
+    drawFx();
+    drawPopups();
+  }
+
+  /* ============================================================
+     9. 입력
+     ============================================================ */
+  function canvasPoint(e) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (rect.width ? W / rect.width : 1),
+      y: (e.clientY - rect.top) * (rect.height ? H / rect.height : 1)
+    };
+  }
+
+  function dragGeom(d) {
+    var p = tray[d.idx];
+    if (!p) return null;
+    var sh = p.shape;
+    var gs = cell;
+    var gcx, gcy;
+    if (d.touch) {
+      /* 손가락에 가리지 않도록 위쪽으로 들어 올립니다. */
+      gcx = d.x;
+      gcy = d.y - Math.max(cell * 1.5, sh.h * cell * 0.5 + cell * 0.75);
+    } else {
+      gcx = d.x + d.ox;
+      gcy = d.y + d.oy;
+    }
+    var left = gcx - sh.w * gs / 2;
+    var top = gcy - sh.h * gs / 2;
+    var col = Math.round((left - boardX) / gs);
+    var row = Math.round((top - boardY) / gs);
+    return { gcx: gcx, gcy: gcy, left: left, top: top, col: col, row: row, valid: canPlace(sh, row, col) };
+  }
+
+  function onDown(e) {
+    if (phase !== "playing") return;
+    e.preventDefault();
+    initAudio();
+    var p = canvasPoint(e);
+
+    /* 1) 트레이 조각 집기 */
+    for (var i = 0; i < 3; i++) {
+      if (!tray[i]) continue;
+      var g = trayGeoms[i];
+      var m = g.cs * 0.5;
+      if (p.x >= g.left - m && p.x <= g.right + m && p.y >= g.top - m && p.y <= g.bottom + m) {
+        drag = {
+          idx: i, id: e.pointerId, sx: p.x, sy: p.y, x: p.x, y: p.y,
+          touch: e.pointerType !== "mouse",
+          ox: g.cx - p.x, oy: g.cy - p.y,
+          active: false
+        };
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
+    }
+
+    /* 2) 조각을 고른 상태에서 판을 탭 → 왼쪽 위 칸 기준으로 놓기 */
+    if (p.x >= boardX && p.x <= boardX + boardSize && p.y >= boardY && p.y <= boardY + boardSize) {
+      if (selected >= 0 && tray[selected]) {
+        var col = Math.floor((p.x - boardX) / cell);
+        var row = Math.floor((p.y - boardY) / cell);
+        if (!placePiece(selected, row, col)) sfxMiss();
+      }
+    }
+  }
+
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    var p = canvasPoint(e);
+    drag.x = p.x;
+    drag.y = p.y;
+    if (!drag.active) {
+      var dx = p.x - drag.sx;
+      var dy = p.y - drag.sy;
+      if (dx * dx + dy * dy > 36) {
+        drag.active = true;
+        canvas.style.cursor = "grabbing";
+      }
+    }
+  }
+
+  function onUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag;
+    drag = null;
+    canvas.style.cursor = "pointer";
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+
+    if (d.active) {
+      selected = -1;
+      var geom = dragGeom(d);
+      if (geom && geom.valid) {
+        if (!placePiece(d.idx, geom.row, geom.col)) sfxMiss();
+      } else {
+        sfxMiss();
+      }
+    } else {
+      /* 짧게 탭: 조각 선택 / 해제 */
+      selected = selected === d.idx ? -1 : d.idx;
+      sfxSelect();
+    }
+  }
+
+  function onCancel(e) {
+    if (drag && e.pointerId === drag.id) {
+      drag = null;
+      canvas.style.cursor = "pointer";
+    }
+  }
+
+  canvas.addEventListener("pointerdown", onDown, { passive: false });
+  canvas.addEventListener("pointermove", onMove, { passive: false });
+  canvas.addEventListener("pointerup", onUp, { passive: false });
+  canvas.addEventListener("pointercancel", onCancel);
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  window.addEventListener("keydown", function (e) {
+    var c = e.code;
+    var handled = c === "KeyR" || c === "KeyM" || c === "Space" || c === "Enter" || c === "Escape";
+    if (!handled) return;
+    e.preventDefault();
+    if (c === "KeyR") {
+      if (phase !== "intro") startGame();
+    } else if (c === "KeyM") {
+      toggleMute();
+    } else if (c === "Escape") {
+      selected = -1;
+    } else if (c === "Space" || c === "Enter") {
+      if (phase === "intro" || phase === "over") startGame();
+    }
+  }, { passive: false });
+
+  /* ============================================================
+     10. 연결 · 반복 · 시작
+     ============================================================ */
+  function bindUi() {
+    startBtn.addEventListener("click", startGame);
+    againBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", function () {
+      if (phase !== "intro") startGame();
+    });
+    soundBtn.addEventListener("click", toggleMute);
+    soundBtn2.addEventListener("click", toggleMute);
+
+    introEl.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      startGame();
+    });
+    overEl.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      startGame();
+    });
+  }
+
+  var resizeQueued = false;
+  function onResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    window.requestAnimationFrame(function () {
+      resizeQueued = false;
+      layout();
+    });
+  }
+
+  function update(dt) {
+    clock += dt;
+    var i;
+    for (i = fx.length - 1; i >= 0; i--) {
+      fx[i].t += dt;
+      if (fx[i].t >= fx[i].dur) fx.splice(i, 1);
+    }
+    for (i = popups.length - 1; i >= 0; i--) {
+      popups[i].t += dt;
+      if (popups[i].t >= popups[i].dur) popups.splice(i, 1);
+    }
+  }
+
+  var lastT = 0;
+  function frame(t) {
+    window.requestAnimationFrame(frame);
+    if (!lastT) lastT = t;
+    var dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+    update(dt);
+    draw();
+  }
+
+  bindUi();
+  layout();
+  updateSoundBtn();
+  updateHud();
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(onResize).observe(stageEl);
+  } else {
+    window.addEventListener("resize", onResize);
+  }
+  window.addEventListener("orientationchange", function () {
+    window.setTimeout(layout, 120);
+  });
+
+  window.requestAnimationFrame(frame);
+
+  /* 콘솔에서 확인할 때 쓰는 상태 조회 */
+  window.fillState = function () {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      phase: phase,
+      score: score,
+      best: best,
+      combo: combo,
+      maxCombo: maxCombo,
+      lines: totalLines,
+      selected: selected,
+      board: board.map(function (row) {
+        return row.map(function (v) { return v ? 1 : 0; });
+      }),
+      tray: tray.map(function (p, i) {
+        if (!p) return null;
+        var g = trayGeoms[i];
+        return {
+          id: p.id, w: p.shape.w, h: p.shape.h, cells: p.shape.cells, color: p.color,
+          fit: fitCache[i],
+          cx: Math.round(rect.left + g.cx * (rect.width / W)),
+          cy: Math.round(rect.top + g.cy * (rect.height / H)),
+          cs: g.cs
+        };
+      }),
+      geom: {
+        cell: cell, boardX: boardX, boardY: boardY, boardSize: boardSize, W: W, H: H,
+        rectLeft: rect.left, rectTop: rect.top, rectWidth: rect.width, rectHeight: rect.height
+      }
+    };
+  };
+
+  /* 검증용 보조 (게임 화면에서만 쓰는 개발 도구) */
+  window.fillTest = {
+    place: function (idx, r, c) { return placePiece(idx, r, c); },
+    setBoard: function (rows) {
+      board = emptyBoard();
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          var v = rows && rows[r] ? rows[r][c] : 0;
+          if (v === true || v === 1 || v === "1" || v === "X") board[r][c] = { color: "#59d8ff" };
+        }
+      }
+      refreshFit();
+    },
+    setTray: function (list) {
+      tray = [null, null, null];
+      for (var i = 0; i < 3; i++) {
+        var cells = list && list[i];
+        if (!cells) continue;
+        var mr = 0, mc = 0;
+        for (var k = 0; k < cells.length; k++) {
+          if (cells[k][0] > mr) mr = cells[k][0];
+          if (cells[k][1] > mc) mc = cells[k][1];
+        }
+        tray[i] = {
+          id: pieceSeq++,
+          shape: { w: mc + 1, h: mr + 1, cells: cells.slice(), n: cells.length, wt: 1 },
+          color: COLORS[i % COLORS.length]
+        };
+      }
+      updateTrayGeoms();
+      refreshFit();
+      return true;
+    },
+    check: checkGameOver,
+    cellClient: function (r, c) {
+      var rect = canvas.getBoundingClientRect();
+      return {
+        x: rect.left + (boardX + c * cell + cell / 2) * (rect.width / W),
+        y: rect.top + (boardY + r * cell + cell / 2) * (rect.height / H)
+      };
+    },
+    trayClient: function (i) {
+      var rect = canvas.getBoundingClientRect();
+      var g = trayGeoms[i];
+      return {
+        x: rect.left + g.cx * (rect.width / W),
+        y: rect.top + g.cy * (rect.height / H)
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
