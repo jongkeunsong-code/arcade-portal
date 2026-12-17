@@ -8,7 +8,7 @@
    · 서비스 워커는 http(s) 에서만 동작합니다(file:// 에서는 등록되지 않음).
    ============================================================ */
 
-var VERSION = "v10";
+var VERSION = "v11";
 var CACHE = "game-portal-" + VERSION;
 
 var PRECACHE = [
@@ -32,6 +32,7 @@ var PRECACHE = [
   "./games/mole/index.html",
   "./games/merge/index.html",
   "./games/fill/index.html",
+  "./games/physics/index.html",
   "./assets/thumb-blocks.svg",
   "./assets/thumb-shooter.svg",
   "./assets/thumb-maze.svg",
