@@ -1714,12 +1714,12 @@
       var jp = clamp(judgeFx.t / judgeFx.max, 0, 1);
       var alpha = 1 - jp * jp;
       var scale = 1 + 0.22 * (1 - easeOut(jp * 2));
-      var laneCx = laneX(judgeFx.lane) + laneW / 2;
+      var laneCx = W / 2;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(laneCx, judgeY - noteH * 3.2);
       ctx.scale(scale, scale);
-      ctx.font = "700 " + Math.round(Math.min(laneW * 0.3, 20)) + "px " + MONO;
+      ctx.font = "700 " + Math.round(Math.min(W * 0.06, 22)) + "px " + MONO;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = judgeFx.color;
